@@ -63,15 +63,19 @@ button{font:inherit;cursor:pointer}
 .li{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line);cursor:default}
 .li:last-child{border:0}.li[data-act]{cursor:pointer}
 .lic{width:40px;height:40px;border-radius:14px;display:grid;place-items:center;color:var(--c);background:color-mix(in srgb,var(--c) 15%,transparent);flex:none}
-.lim{flex:1;min-width:0}.lt{font-weight:700}.ls{font-size:12.5px;color:var(--hint);margin-top:1px}
+.lim{flex:1;min-width:0}.lt{font-weight:700;line-height:1.3;overflow-wrap:anywhere}.ls{font-size:12.5px;color:var(--hint);margin-top:2px;line-height:1.35;overflow-wrap:anywhere}
 .lr{text-align:right;flex:none}
 .mh{display:flex;justify-content:space-between;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--hint);padding:14px 2px 2px}
 .gcard{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;border-radius:24px;padding:20px;margin-bottom:14px;box-shadow:0 14px 34px #0ea58f55;position:relative;overflow:hidden}
 .gcard:before{content:"";position:absolute;width:220px;height:220px;right:-70px;top:-90px;border-radius:50%;background:#ffffff1f}
-.gcard .gb{font-size:36px;font-weight:800;letter-spacing:-.03em;line-height:1.2}.gcard .gb small{font-size:15px;font-weight:600;opacity:.85;margin-left:4px}
-.gcard .gs{opacity:.9;margin-top:8px;font-size:14px;line-height:1.35}
-.gcard .gm{display:flex;gap:10px;margin-top:14px;flex-wrap:wrap}
-.gcard .gm div{background:#ffffff26;border-radius:14px;padding:8px 12px;font-size:13px}.gcard .gm b{display:block;font-size:16px}
+.gcard>*{position:relative}
+.gcard .gb{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap;font-size:34px;font-weight:800;letter-spacing:-.03em;line-height:1.25;padding:2px 0}
+.gcard .gb small{font-size:15px;font-weight:600;opacity:.85;margin:0;line-height:1.3}
+.gcard .gs{opacity:.9;margin:6px 0 0;font-size:14px;line-height:1.4}
+.gcard .gm{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:16px}
+.gcard .gm div{background:#ffffff26;border-radius:14px;padding:10px 12px;font-size:13px;line-height:1.3;min-width:0;overflow:hidden}
+.gcard .gm b{display:block;font-size:17px;line-height:1.3;margin-bottom:2px}
+@media(min-width:520px){.gcard .gm{grid-template-columns:repeat(4,minmax(0,1fr))}}
 .bar{height:8px;border-radius:5px;background:var(--line);overflow:hidden}
 .bar i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,var(--acc),var(--acc2));animation:grow .0s}
 .hb{margin:10px 0}.hb .r{display:flex;justify-content:space-between;font-size:14px;margin-bottom:5px}
@@ -134,7 +138,7 @@ nav button.on svg{transform:translateY(-1px) scale(1.12)}
 .qb:active .c{transform:scale(.9)}.qb.off .c{color:var(--hint)}.qb.off{opacity:.75}
 .g2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
 .gc{overflow:hidden;background:var(--card);border-radius:22px;padding:16px;box-shadow:var(--sh);text-align:left;border:0;color:var(--tx);min-height:136px;display:flex;flex-direction:column;justify-content:space-between;cursor:pointer;animation:pop .5s both}
-.gc .v{font-size:32px;font-weight:800;letter-spacing:-.03em;line-height:1.1}.gc .v small{font-size:14px;color:var(--hint);font-weight:600;margin-left:2px}
+.gc .v{font-size:30px;font-weight:800;letter-spacing:-.03em;line-height:1.2;margin-top:6px}.gc{gap:10px}.gc .t{line-height:1.3}.gc .v small{font-size:14px;color:var(--hint);font-weight:600;margin-left:2px}
 .gc .t{font-size:13px;color:var(--hint)}.gc .row2{display:flex;gap:14px;margin-top:8px}.gc .mini{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11.5px;color:var(--tx);font-weight:600;background:none;border:0;padding:0}
 .gc .mini span{color:var(--acc)}
 .bat{height:16px;border-radius:9px;background:var(--soft);overflow:hidden;margin-top:8px;position:relative}.bat i{display:block;height:100%;border-radius:9px;background:linear-gradient(90deg,#10b981,#34d399);animation:growx 1.1s both}
@@ -379,7 +383,7 @@ function pHome(){
   const img=D.s.photo?'<img src="'+D.s.photo+'" alt="">':'<img src="'+CARSRC+'" alt="Geely EX2" onerror="this.style.display=\'none\'">';
   const thIc=D.s.theme==='dark'?'moon':D.s.theme==='light'?'sun':'gauge';
   const park=D.s.park,lastCh=sortedCh().filter(c=>c.kwh>0).pop();
-  let h='<div class="gar"><div class="gtop"><div><div class="gtitle">Моя машина</div><div class="grange">'+ic('gauge',17)+'<span data-count="'+cur+'" data-dec="0">'+nf(cur,0)+'</span> км</div>'
+  let h='<div class="gar"><div class="gtop"><div><div class="gtitle">Моя машина</div>'
    +'<div class="gpark" data-act="parkInfo">'+(park?'Припаркована · '+esc(park.name||'сохранённое место')+' ›':esc(D.s.name)+(D.s.plate?' · '+esc(D.s.plate):''))+'</div></div>'
    +'<div class="gbtns"><button class="ib2" data-act="themeCycle" title="Тема">'+ic(thIc,19)+'</button><button class="ib2" data-act="photo" title="Фото">'+ic('cam',19)+'</button></div></div>'
    +'<div class="gcar">'+img+'</div><div class="gupd">'+(lastCh?'Последняя зарядка: '+dmy(lastCh.date).slice(0,5)+' · '+nf(lastCh.kwh,0)+' кВт·ч':'Добавьте первую зарядку')+'</div></div>';
@@ -578,7 +582,7 @@ function stHint(t){const e=$('stHint');if(e)e.textContent=t}
 function mapInit(){
   loadLeaflet().then(()=>{
     const el=$('map');if(!el)return;el.innerHTML='';
-    M.map=L.map('map',{zoomControl:false,preferCanvas:true,attributionControl:false}).setView([53.7,27.9],7);
+    M.map=L.map('map',{zoomControl:false,renderer:L.canvas({tolerance:14}),attributionControl:false}).setView([53.7,27.9],7);
     L.control.zoom({position:'bottomright'}).addTo(M.map);
     L.control.attribution({prefix:false}).addTo(M.map);
     const base=tileLayer();base.addTo(M.map);
@@ -608,9 +612,10 @@ async function loadStations(){
   }
 }
 const OPAPP={
- 'Malanka':{play:'https://play.google.com/store/apps/details?id=by.belorusneft.malankaplus',ios:'https://plus.belorusneft.by',site:'https://customer.malankabn.by/map',app:'АЗС + Malanka',iosName:'Malanka+ (веб-версия)'},
- 'BatteryFly':{play:'https://play.google.com/store/apps/details?id=by.batteryfly.ev_charging',ios:'https://apps.apple.com/by/app/batteryfly/id6477299707',site:'https://batteryfly.by/',app:'BatteryFly',iosName:'BatteryFly'}
+ 'Malanka':{pkg:'by.malankabn.app',play:'https://play.google.com/store/apps/details?id=by.malankabn.app',web:'https://customer.malankabn.by/map',app:'Malanka New',webName:'Портал Malanka (карта станций)'},
+ 'BatteryFly':{pkg:'by.batteryfly.ev_charging',play:'https://play.google.com/store/apps/details?id=by.batteryfly.ev_charging',ios:'https://apps.apple.com/by/app/batteryfly/id6477299707',webapp:'https://batteryfly.app',web:'https://batteryfly.by/',app:'BatteryFly',webName:'Сайт BatteryFly'}
 };
+const andLaunch=o=>'intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package='+o.pkg+';S.browser_fallback_url='+encodeURIComponent(o.play)+';end';
 const isIOS=()=>/iPhone|iPad|iPod/i.test(navigator.userAgent||'');
 function openStation(s){
   const op=OPAPP[s.op],at='data-lat="'+s.lat+'" data-lng="'+s.lon+'" data-name="'+esc(s.name)+'"';
@@ -619,9 +624,12 @@ function openStation(s){
   b+=rows.length?'<div class="card" style="box-shadow:none;background:var(--soft);padding:6px 14px;margin:8px 0">'+rows.map(r=>'<div class="row" style="display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)"><span class="small">'+r[0]+'</span><b style="text-align:right">'+esc(r[1])+'</b></div>').join('')+'</div>':'<div class="small" style="margin:6px 0">Подробных данных об этой станции в OpenStreetMap нет.</div>';
   b+='<div class="chips" style="margin:10px 0 4px"><button class="btn sm" data-act="stTo" '+at+'>Маршрут сюда</button><button class="btn sm sec" data-act="stFav" data-name="'+esc(s.name)+'" data-fast="'+(s.fast?1:0)+'" data-op="'+esc(s.op)+'">В избранное</button><a class="btn sm sec" style="text-decoration:none" target="_blank" rel="noopener" href="https://yandex.by/maps/?pt='+s.lon+','+s.lat+'&z=17&l=map">Яндекс Карты</a></div>';
   b+='<h2 style="margin:16px 0 8px">Зарядка и оплата</h2><div class="chips">';
+  b+='<button class="btn sm sec" data-act="cp" data-t="'+esc(s.name+(s.addr?', '+s.addr:''))+'">Скопировать название</button>';
   if(op){
-    const link=isIOS()?op.ios:op.play;
-    b+='<a class="btn sm" style="text-decoration:none" target="_blank" rel="noopener" href="'+link+'">'+ic('phone',15)+' Открыть '+esc(isIOS()?op.iosName:op.app)+'</a><a class="btn sm sec" style="text-decoration:none" target="_blank" rel="noopener" href="'+op.site+'">Сайт оператора</a>';
+    if(s.op==='Malanka')b+='<a class="btn sm" style="text-decoration:none" target="_blank" rel="noopener" href="'+op.web+'">'+esc(op.webName)+'</a>';
+    if(isIOS()){if(op.webapp)b+='<a class="btn sm" style="text-decoration:none" target="_blank" rel="noopener" href="'+op.webapp+'">Открыть '+esc(op.app)+'</a>';if(op.ios)b+='<a class="btn sm sec" style="text-decoration:none" href="'+op.ios+'">App Store</a>'}
+    else b+='<a class="btn sm'+(s.op==='Malanka'?' sec':'')+'" style="text-decoration:none" href="'+andLaunch(op)+'">Приложение '+esc(op.app)+'</a>';
+    if(s.op!=='Malanka')b+='<a class="btn sm sec" style="text-decoration:none" target="_blank" rel="noopener" href="'+op.web+'">'+esc(op.webName)+'</a>';
   }else{
     b+='<a class="btn sm" style="text-decoration:none" target="_blank" rel="noopener" href="https://evcharge.by/operators">Приложения операторов</a>';
   }
@@ -743,11 +751,11 @@ function render(){
   if(page==='map')mapInit();
   if(page==='home')homeWx()
 }
-function openSheet(t,b,act,label){$('shT').textContent=t;$('shX').innerHTML=ic('x',18);$('shB').innerHTML=b+(act?'<button class="btn full" data-act="'+act+'">'+(label||'Сохранить')+'</button>':'');$('sheet').classList.add('open')}
+function openSheet(t,b,act,label){window._shT=Date.now();$('shT').textContent=t;$('shX').innerHTML=ic('x',18);$('shB').innerHTML=b+(act?'<button class="btn full" data-act="'+act+'">'+(label||'Сохранить')+'</button>':'');$('sheet').classList.add('open')}
 function closeSheet(){$('sheet').classList.remove('open')}
 const A={};
 A.go=d=>{page=d.p;render();window.scrollTo(0,0)};
-A.closeSheet=closeSheet;
+A.closeSheet=()=>{if(Date.now()-(window._shT||0)<500)return;closeSheet()};
 A.ctab=d=>{ctab=d.v;render()};
 A.seg=(d,el)=>{$('f_'+d.k).value=d.v;[...el.parentNode.children].forEach(b=>b.classList.toggle('on',b===el))};
 A.chip=d=>{$('f_place').value=d.v};
@@ -866,6 +874,7 @@ A.ptSet=d=>{
   if(d.k==='A'){M.A=p;if($('f_mFrom'))$('f_mFrom').value=txt}else if(d.k==='B'){M.B=p;if($('f_mTo'))$('f_mTo').value=txt}else{M.via=[p];if($('f_mVia'))$('f_mVia').value=txt}
   if(M.map)M.map.closePopup();mapDraw(false);if(M.A&&M.B)mapRoute();
 };
+A.cp=d=>{try{navigator.clipboard.writeText(d.t);toast('Скопировано: '+d.t)}catch(e){prompt('Скопируйте',d.t)}};
 A.stTo=d=>{closeSheet();M.B={lat:+d.lat,lng:+d.lng,name:d.name};if($('f_mTo'))$('f_mTo').value=d.name;if(M.map)M.map.closePopup();A.mtab({v:'route'});if(!M.A){alert('Укажите старт: «Я здесь» или введите «Откуда»');mapDraw(false);return}mapDraw(false);mapRoute()};
 A.stFav=d=>{D.stations.push({id:uid(),name:d.name,kind:d.fast==='1'?'DC':'AC',price:0,note:d.op});save();closeSheet();toast('Добавлено в «Станции»')};
 A.mGo=d=>{const p=String(d.id).split(',').map(Number);if(M.map&&p.length===2){M.map.flyTo(p,14);window.scrollTo(0,0)}};
