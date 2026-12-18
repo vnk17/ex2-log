@@ -335,6 +335,25 @@ body.nosc{overflow:hidden}
 .gst b small{font-size:11.5px;font-weight:600;color:var(--hint);letter-spacing:0;margin-left:2px}
 .gst em{display:block;font-style:normal;font-size:12px;color:var(--hint);margin-top:1px;line-height:1.3}
 .gupd{margin-top:8px!important}
+
+/* ===== v3.7 design & motion ===== */
+#app>*:nth-child(2){animation-delay:.05s}#app>*:nth-child(3){animation-delay:.1s}#app>*:nth-child(4){animation-delay:.15s}#app>*:nth-child(5){animation-delay:.2s}#app>*:nth-child(6){animation-delay:.25s}#app>*:nth-child(n+7){animation-delay:.3s}
+.card,.gcard,.gc{transition:transform .25s cubic-bezier(.2,.8,.2,1),box-shadow .25s,background .25s}
+.btn,.chip,.qb,.gc,.gst,.li[data-act]{transition:transform .18s cubic-bezier(.2,.8,.2,1),background .2s,box-shadow .2s}
+.btn:active,.chip:active,.qb:active,.gc:active,.gst:active{transform:scale(.95)}
+.li[data-act]:active{transform:scale(.985)}
+@media(hover:hover){.card:hover{transform:translateY(-2px);box-shadow:0 12px 32px #0f172a1a}.gc:hover,.gst:hover{transform:translateY(-2px)}}
+.gcard:after{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,#ffffff30,transparent);transform:skewX(-18deg);animation:sheen 7s 1.2s ease-in-out infinite;pointer-events:none}
+@keyframes sheen{0%,70%{left:-60%}100%{left:130%}}
+.cha h2{display:flex;align-items:center;gap:8px}
+.cha h2:before{content:"";width:6px;height:18px;border-radius:3px;background:linear-gradient(180deg,var(--acc),var(--acc2));animation:grow .6s both;transform-origin:50% 100%}
+.lg{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.card.live .chip.t1,#recBox .chip{animation:pulse 1.8s infinite}
+.updbar{position:fixed;left:12px;right:12px;top:max(12px,env(safe-area-inset-top));z-index:90;display:flex;align-items:center;gap:10px;padding:11px 12px 11px 16px;border-radius:20px;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;box-shadow:0 14px 36px #2f6fed55;animation:updin .55s cubic-bezier(.2,.8,.2,1) both}
+.updbar .ut{flex:1;min-width:0;line-height:1.25}.updbar .ut b{display:block;font-size:14.5px}.updbar .ut span{font-size:12px;opacity:.9}
+.updbar .ub{border:0;background:#fff;color:#0f172a;font-weight:800;border-radius:14px;padding:9px 14px;font-size:14px}
+.updbar .ux{border:0;background:#ffffff33;color:#fff;border-radius:50%;width:28px;height:28px;font-size:18px;line-height:1;padding:0 0 2px}
+@keyframes updin{from{opacity:0;transform:translateY(-22px) scale(.96)}}
 </style></head><body>
 <div id="app"></div>
 <nav id="nav"></nav>
@@ -727,7 +746,8 @@ function donutLeg(items,total){
 }
 function sheetExp(){openSheet('Новый расход','<div class="grid">'+sel('ecat','Категория',CATS,'Прочее')+fld('eamt','Сумма, '+D.s.cur,{mode:'decimal'})+fld('edate','Дата',{type:'date',v:todayS()})+fld('eodo','Пробег (необяз.)',{mode:'numeric'})+'</div><div style="margin-top:12px">'+fld('enote','Заметка')+'</div>','addExp')}
 
-const APP_VER='2.7 · 18.12.2026';
+const APP_VER='3.7 · 18.12.2026';
+const APP_NUM=APP_VER.split(' ')[0];;
 function pMore(){
   const s=D.s,groups=[
     ['Поездки и зарядка',[['map','map','Карта и маршрут','#0ea58f','Станции, варианты поездки, тарифы'],['allst','plug','Все станции','#10b981','Найденные и ваши, поиск, экспорт'],['stations','pin','Избранное','#f59e0b','Любимые станции и ваши зарядки'],['trips','route','Поездки','#2f6fed','Журнал маршрутов'],['calc','calc','Калькуляторы','#8b5cf6','Запас хода, сравнение с бензином']]],
@@ -741,7 +761,7 @@ function pMore(){
   });
   h+='<div class="sech"><span>Оформление</span></div><div class="card"><div class="seg">'+[['auto','Авто'],['light','Светлая'],['dark','Тёмная']].map(x=>'<button class="'+(th===x[0]?'on':'')+'" data-act="theme" data-v="'+x[0]+'">'+x[1]+'</button>').join('')+'</div></div>';
   h+='<div class="sech"><span>Данные</span></div><div class="card"><div class="chips"><button class="chip" data-act="bak">Резервная копия</button><button class="chip" data-act="imp">Импорт</button><button class="chip" data-act="csv">Зарядки в CSV</button><button class="chip" data-act="tariffs">Тарифы сетей</button></div><div class="small" style="margin-top:10px">Данные хранятся только на этом устройстве. Делайте резервную копию перед очисткой браузера или сменой телефона.</div></div>';
-  h+='<div class="small" style="text-align:center;margin:18px 0 6px">EX2 Журнал · версия '+APP_VER+'</div>';
+  h+='<div class="small" style="text-align:center;margin:18px 0 6px">EX2 Журнал · версия '+APP_VER+'</div><div class="chips" style="justify-content:center;margin-bottom:6px"><button class="chip" data-act="appCheck">Проверить обновления</button><button class="chip" data-act="appUpdate">Принудительно обновить</button></div>';
   return h;
 }
 const head=(t,add)=>'<button class="back" data-act="go" data-p="more">'+ic('chev',16)+'Ещё</button><div class="head"><h1>'+t+'</h1>'+(add?'<button class="ib" data-act="'+add+'">'+ic('plus',20)+'</button>':'')+'</div>';
@@ -753,7 +773,7 @@ function pTires(){
 function sheetTire(){openSheet('Новый комплект','<div class="grid">'+fld('tn','Название',{ph:'Зимние Nokian'})+sel('tk','Сезон',['Лето','Зима','Всесезон'],'Зима')+fld('ts','Размер',{ph:'215/55 R17'})+fld('td','Дата покупки',{type:'date'})+fld('tp','Цена комплекта',{mode:'decimal'})+fld('tpr','Давление, бар',{mode:'decimal'})+'</div><label style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="f_tex" checked style="width:auto"> добавить цену в расходы</label>','addTire')}
 function pTrips(){
   const pl=[...D.plans].sort((a,b)=>b.ts-a.ts).slice(0,12);
-  return head('Поездки','sheetTrip')+(recOn()?recBanner():'')+'<div class="chips" style="margin:0 0 10px"><label class="chip" for="gpxIn" style="cursor:pointer">Импорт GPX из трекера</label><input type="file" id="gpxIn" accept=".gpx,.xml,application/gpx+xml,text/xml" multiple style="display:none"></div><div class="small" style="margin:-2px 0 12px">Обучение расхода: учтено поездок — <b>'+learnCount()+'</b>'+(poolCount()?', копится ещё <b>'+poolCount()+'</b> коротких':'')+'. Подойдёт любая поездка от 1 км с зарядом или запасом хода по приборке: короткие складываются вместе.</div>'+(rgStat()?'<div class="small" style="margin:-6px 0 12px">Приборка тратит в среднем <b>'+nf(rgStat().r,2)+' км запаса на 1 км пути</b> (по '+rgStat().n+' поездкам). Если больше 1, запас хода «убегает» быстрее, чем вы едете.</div>':'')+(pl.length?'<div class="sech"><span>План и факт</span><b>'+pl.length+'</b></div>'+pl.map(planCard).join('')+'<div class="sech"><span>Журнал</span></div>':'')+'<div class="card">'+([...D.trips].sort((a,b)=>b.date.localeCompare(a.date)).map(t=>'<div class="tx">'+li('route','#2f6fed',esc(t.route),dmy(t.date)+' · '+nf(t.km,0)+' км'+(t.temp!=null?' · '+t.temp+' °C':'')+(t.soc0!=null&&t.soc1!=null?' · '+nf(t.soc0,0)+'→'+nf(t.soc1,0)+'%':'')+(t.note?' · '+esc(t.note):''),t.kwh?nf(t.kwh/t.km*100)+' /100':(t.rec?fmtDur(t.dur):''),t.kwh?nf(t.kwh)+' кВт·ч':(t.rec&&t.avg?'ср. '+t.avg+' км/ч':''),t.rec?'tripOpen':'tripDel',t.id)+'<button class="xb" data-act="tripDel" data-id="'+t.id+'" aria-label="Удалить поездку">×</button></div>').join('')||empty('Пока нет поездок'))+'</div><div class="small" style="text-align:center">Нажмите на поездку: записанные откроются с картой маршрута, остальные можно удалить</div>';
+  return head('Поездки','sheetTrip')+(recOn()?recBanner():'')+'<div class="chips" style="margin:0 0 10px"><label class="chip" for="gpxIn" style="cursor:pointer">Импорт GPX из трекера</label><input type="file" id="gpxIn" accept=".gpx,.xml,application/gpx+xml,text/xml" multiple style="display:none"></div><div class="small" style="margin:-2px 0 12px">Обучение расхода: учтено поездок — <b>'+learnCount()+'</b>'+(poolCount()?', копится ещё <b>'+poolCount()+'</b> коротких':'')+'. Подойдёт любая поездка от 1 км с зарядом или запасом хода по приборке: короткие складываются вместе.</div>'+(rgStat()?'<div class="small" style="margin:-6px 0 12px">Приборка тратит в среднем <b>'+nf(rgStat().r,2)+' км запаса на 1 км пути</b> (по '+rgStat().n+' поездкам). Если больше 1, запас хода «убегает» быстрее, чем вы едете.</div>':'')+tripCharts()+(pl.length?'<div class="sech"><span>План и факт</span><b>'+pl.length+'</b></div>'+pl.map(planCard).join('')+'<div class="sech"><span>Журнал</span></div>':'')+'<div class="card">'+([...D.trips].sort((a,b)=>b.date.localeCompare(a.date)).map(t=>'<div class="tx">'+li('route','#2f6fed',esc(t.route),dmy(t.date)+' · '+nf(t.km,0)+' км'+(t.temp!=null?' · '+t.temp+' °C':'')+(t.soc0!=null&&t.soc1!=null?' · '+nf(t.soc0,0)+'→'+nf(t.soc1,0)+'%':'')+(t.note?' · '+esc(t.note):''),t.kwh?nf(t.kwh/t.km*100)+' /100':(t.rec?fmtDur(t.dur):''),t.kwh?nf(t.kwh)+' кВт·ч':(t.rec&&t.avg?'ср. '+t.avg+' км/ч':''),t.rec?'tripOpen':'tripDel',t.id)+'<button class="xb" data-act="tripDel" data-id="'+t.id+'" aria-label="Удалить поездку">×</button></div>').join('')||empty('Пока нет поездок'))+'</div><div class="small" style="text-align:center">Нажмите на поездку: записанные откроются с картой маршрута, остальные можно удалить</div>';
 }
 function sheetTrip(){openSheet('Новая поездка','<div class="grid">'+fld('pd','Дата',{type:'date',v:todayS()})+fld('pr','Маршрут',{ph:'Гродно — Вильнюс'})+fld('pk','Расстояние, км',{mode:'numeric'})+fld('pe','Потрачено, кВт·ч',{mode:'decimal'})+fld('pt','Темп., °C',{mode:'decimal'})+'</div><div class="fld" style="margin-top:12px"><label>Заметки</label><textarea id="f_pn" rows="2"></textarea></div>','addTrip')}
 function pStations(){
@@ -2899,6 +2919,89 @@ function homeStatHtml(){
   const s=homeStats();
   return '<div class="gstat"><div class="gst" data-act="go" data-p="trips"><span>Расход по поездкам</span>'+(s.e!=null?'<b>≈ '+nf(s.e,1)+'<small> кВт·ч/100 км</small></b><em>'+s.n+' '+(s.n%10===1&&s.n%100!==11?'поездка':(s.n%10>=2&&s.n%10<=4&&(s.n%100<10||s.n%100>=20)?'поездки':'поездок'))+' · '+nf(s.km,0)+' км</em>':'<b>—</b><em>запишите поездку с зарядом</em>')+'</div>'
    +'<div class="gst" data-act="go" data-p="trips"><span>Заряд на конец поездки</span>'+(s.soc!=null?'<b>'+nf(s.soc,0)+'<small>%</small></b><em>'+(s.ts?rel(s.ts):'по последней поездке')+'</em>':'<b>—</b><em>введите при остановке записи</em>')+'</div></div>';
+}
+
+/* ---------- update checker ---------- */
+const verCmp=(a,b)=>{const x=String(a).split('.').map(Number),y=String(b).split('.').map(Number);for(let i=0;i<3;i++){const d=(x[i]||0)-(y[i]||0);if(d)return d}return 0};
+let _updLast=0;
+async function checkUpdate(manual){
+  let remote=null;
+  try{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(r.ok){const j=await r.json();remote=j&&j.v}}catch(e){}
+  if(!remote){try{const r=await fetch('index.html?t='+Date.now(),{cache:'no-store'});if(r.ok){const t=await r.text(),m=t.match(/const APP_VER='([\d.]+)/);if(m)remote=m[1]}}catch(e){}}
+  _updLast=Date.now();
+  if(remote&&verCmp(remote,APP_NUM)>0){showUpd(remote);return remote}
+  if(manual)toast(remote?'У вас последняя версия '+APP_NUM:'Не удалось проверить: нет интернета');
+  return null;
+}
+function showUpd(v){
+  if($('updBar')){const b=$('updBar').querySelector('b');if(b)b.textContent='Доступна версия '+v;return}
+  document.body.insertAdjacentHTML('beforeend','<div id="updBar" class="updbar"><div class="ut"><b>Доступна версия '+esc(v)+'</b><span>Ваши данные сохранятся</span></div><button class="ub" data-act="appUpdate">Обновить</button><button class="ux" data-act="updClose" aria-label="Закрыть">×</button></div>');
+}
+A.updClose=()=>{const b=$('updBar');if(b)b.remove()};
+A.appCheck=()=>{toast('Проверяем…');checkUpdate(true)};
+A.appUpdate=async()=>{
+  toast('Обновляем…');
+  try{const regs=await navigator.serviceWorker.getRegistrations();await Promise.all(regs.map(r=>r.unregister()))}catch(e){}
+  try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}catch(e){}
+  location.replace(location.pathname+'?v='+Date.now());
+};
+setTimeout(()=>{if(navigator.onLine!==false)checkUpdate(false)},3500);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-_updLast>30*60000&&navigator.onLine!==false)checkUpdate(false)});
+
+/* ---------- trip charts ---------- */
+const tcol=t=>t==null?'#64748b':t<3?'#2f6fed':t<12?'#06b6d4':t<24?'#0ea58f':'#f59e0b';
+function tripPts(){return D.trips.filter(t=>parseFloat(t.kwh)>0&&t.km>=1).map(t=>({e:t.kwh/t.km*100,km:t.km,date:t.date,temp:t.temp,spd:t.avg||null,ts:t.t0||new Date(t.date+'T12:00:00').getTime(),rg:(t.rg0!=null&&t.rg1!=null&&t.rg0>t.rg1)?(t.rg0-t.rg1)/t.km:null})).sort((a,b)=>a.ts-b.ts)}
+const dm=d=>{const p=String(d).split('-');return p[2]+'.'+p[1]};
+function bars1(items,o){
+  o=o||{};const W=600,H=190,pl=10,pr=10,pt=24,pb=30,n=items.length,bw=(W-pl-pr)/n,hh=H-pt-pb,mx=Math.max(...items.map(i=>i.v),o.line||0,.001)*1.12;
+  const yv=v=>H-pb-v/mx*hh;
+  let s='<svg viewBox="0 0 '+W+' '+H+'" width="100%" style="color:var(--tx)"><line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+(H-pb)+'" y2="'+(H-pb)+'" stroke="currentColor" opacity=".15"/>';
+  items.forEach((it,i)=>{const x=pl+i*bw+bw*.16,w=bw*.68,h=Math.max(2,it.v/mx*hh),y=H-pb-h;
+    s+='<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="7" fill="'+it.c+'" style="transform-box:fill-box;transform-origin:50% 100%;animation:grow .7s '+(i*.06)+'s cubic-bezier(.2,.8,.2,1) both"/>'
+     +'<text x="'+(x+w/2)+'" y="'+(y-6)+'" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor" style="animation:fade .5s '+(.5+i*.06)+'s both">'+nf(it.v,o.dec==null?1:o.dec)+'</text>'
+     +((n<=8||i%2===0)?'<text x="'+(x+w/2)+'" y="'+(H-10)+'" text-anchor="middle" font-size="10.5" fill="currentColor" opacity=".55">'+esc(it.l)+'</text>':'')});
+  if(o.line!=null){const y=yv(o.line);s+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y+'" y2="'+y+'" stroke="#ef4444" stroke-width="1.6" stroke-dasharray="5 5" pathLength="1" style="animation:fade .8s .6s both"/><text x="'+(W-pr)+'" y="'+(y-5)+'" text-anchor="end" font-size="11" font-weight="700" fill="#ef4444" style="animation:fade .8s .8s both">'+esc(o.lineL||'')+'</text>'}
+  return s+'</svg>';
+}
+function scatterSpd(P){
+  const Q=P.filter(p=>p.spd);if(Q.length<2)return '';
+  const W=600,H=220,pl=40,pr=14,pt=14,pb=32,xs=Q.map(p=>p.spd),x0=Math.max(20,Math.floor((Math.min(...xs)-10)/10)*10),x1=Math.min(140,Math.ceil((Math.max(...xs)+10)/10)*10);
+  const tl=Q.filter(p=>p.temp!=null).map(p=>p.temp),tm=tl.length?tl.sort((a,b)=>a-b)[Math.floor(tl.length/2)]:15,base=parseFloat(String((D.s.plan&&D.s.plan.cons)||11.9).replace(',','.'))||11.9;
+  const f=v=>base*speedCons(v)/speedCons(80)*tempScale(tm,v),pts=[];for(let v=x0;v<=x1;v+=5)pts.push([v,f(v)]);
+  const ys=Q.map(p=>p.e).concat(pts.map(p=>p[1])),y0=Math.max(0,Math.floor(Math.min(...ys)-2)),y1=Math.ceil(Math.max(...ys)+2);
+  const X=v=>pl+(v-x0)/(x1-x0)*(W-pl-pr),Y=v=>pt+(1-(v-y0)/(y1-y0))*(H-pt-pb);
+  let g='';for(let k=0;k<=3;k++){const v=y0+(y1-y0)*k/3,y=Y(v);g+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y+'" y2="'+y+'" stroke="currentColor" opacity=".1"/><text x="'+(pl-6)+'" y="'+(y+4)+'" text-anchor="end" font-size="11" fill="currentColor" opacity=".55">'+nf(v,0)+'</text>'}
+  for(let v=Math.ceil(x0/20)*20;v<=x1;v+=20)g+='<text x="'+X(v)+'" y="'+(H-10)+'" text-anchor="middle" font-size="11" fill="currentColor" opacity=".55">'+v+'</text>';
+  g+='<text x="2" y="'+(H-10)+'" font-size="10.5" fill="currentColor" opacity=".45">км/ч</text>';
+  const d='M'+pts.map(p=>X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join(' L');
+  const dots=Q.map((p,i)=>'<circle cx="'+X(Math.max(x0,Math.min(x1,p.spd)))+'" cy="'+Y(p.e)+'" r="'+(4+Math.min(5,p.km/15))+'" fill="'+tcol(p.temp)+'" fill-opacity=".85" stroke="var(--card)" stroke-width="2" style="transform-box:fill-box;transform-origin:center;animation:pop .45s '+(.7+i*.07)+'s both"/>').join('');
+  return '<svg viewBox="0 0 '+W+' '+H+'" width="100%" style="color:var(--tx)">'+g+'<path d="'+d+'" fill="none" stroke="#2f6fed" stroke-width="3" stroke-linecap="round" pathLength="1" style="stroke-dasharray:1;stroke-dashoffset:0;animation:draw 1.3s .1s cubic-bezier(.4,0,.2,1) both"/>'+dots+'</svg><div class="small" style="margin-top:2px">Линия — расчёт приложения при '+nf(tm,0)+' °C, точки — ваши поездки (размер = длина, цвет = температура).</div>';
+}
+function heatCal(){
+  const WK=16,day=864e5,now=new Date();now.setHours(12,0,0,0);
+  const dow=(now.getDay()+6)%7,start=new Date(now.getTime()-(dow+(WK-1)*7)*day),map={};
+  D.trips.forEach(t=>{if(t.km>0)map[t.date]=(map[t.date]||0)+t.km});
+  let mx=0,tot=0,cnt=D.trips.length,best=null;const cells=[];
+  for(let w=0;w<WK;w++)for(let r=0;r<7;r++){const d=new Date(start.getTime()+(w*7+r)*day);if(d>now)continue;const k=fd(d),v=map[k]||0;tot+=v;if(v>mx){mx=v;best=k}cells.push({w,r,v,k})}
+  if(!tot)return '';
+  const cs=17,gp=3,W=WK*(cs+gp)+26,H=7*(cs+gp)+4;
+  let s='<svg viewBox="0 0 '+W+' '+H+'" width="100%" style="color:var(--tx)">';
+  ['Пн','Ср','Пт'].forEach((l,i)=>{s+='<text x="0" y="'+((i*2)*(cs+gp)+cs-3)+'" font-size="9" fill="currentColor" opacity=".5">'+l+'</text>'});
+  cells.forEach(c=>{const a=c.v>0?.22+.78*Math.min(1,c.v/Math.max(mx,1)):.07;s+='<rect x="'+(26+c.w*(cs+gp))+'" y="'+(2+c.r*(cs+gp))+'" width="'+cs+'" height="'+cs+'" rx="5" fill="'+(c.v>0?'#0ea58f':'currentColor')+'" fill-opacity="'+a+'" style="animation:pop .4s '+(c.w*.035+c.r*.012)+'s both;transform-box:fill-box;transform-origin:center"><title>'+dm(c.k)+': '+nf(c.v,0)+' км</title></rect>'});
+  return s+'</svg><div class="small" style="margin-top:4px">За 16 недель: <b>'+nf(tot,0)+' км</b>'+(best?' · самый длинный день '+dm(best)+' ('+nf(mx,0)+' км)':'')+'</div>';
+}
+function tripCharts(){
+  const P=tripPts();if(P.length<2&&!heatCal())return '<div class="card"><h2>Графики поездок</h2>'+empty('Появятся после двух поездок с известным расходом')+'</div>';
+  let h='';
+  if(P.length>=2){
+    const L=P.slice(-12),avg=P.reduce((s,p)=>s+p.e*p.km,0)/P.reduce((s,p)=>s+p.km,0);
+    h+='<div class="card cha"><h2>Расход по поездкам</h2>'+bars1(L.map(p=>({v:p.e,l:dm(p.date),c:tcol(p.temp)})),{line:avg,lineL:'средний '+nf(avg,1)})+'<div class="chips" style="margin-top:6px"><span class="small"><i class="lg" style="background:#2f6fed"></i>холод</span><span class="small"><i class="lg" style="background:#06b6d4"></i>прохладно</span><span class="small"><i class="lg" style="background:#0ea58f"></i>тепло</span><span class="small"><i class="lg" style="background:#f59e0b"></i>жара</span></div></div>';
+    const sc=scatterSpd(P);if(sc)h+='<div class="card cha"><h2>Расход и скорость</h2>'+sc+'</div>';
+    const R=P.filter(p=>p.rg!=null).slice(-12);
+    if(R.length>=2)h+='<div class="card cha"><h2>Приборка и реальный путь</h2><div class="small" style="margin-bottom:4px">Километров запаса хода уходит на 1 км пути. Выше 1 — приборка «убегает» быстрее.</div>'+bars1(R.map(p=>({v:p.rg,l:dm(p.date),c:p.rg>1.15?'#ef4444':p.rg>1.02?'#f59e0b':'#10b981'})),{line:1,lineL:'1,0',dec:2})+'</div>';
+  }
+  const hc=heatCal();if(hc)h+='<div class="card cha"><h2>Активность</h2>'+hc+'</div>';
+  return h;
 }
 const _unused=0;
 
