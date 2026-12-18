@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EX2 Log</title>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--tx:#14171a;--hint:#6b7280;--acc:#0f9d8a;--red:#e53935;--line:#e5e7eb}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1214;--card:#1a1e22;--tx:#e8eaed;--hint:#9aa0a6;--line:#2c3238}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:720px;margin:0 auto;padding:14px}
+h1{font-size:20px;margin:6px 0 12px}
+.card{background:var(--card);border-radius:14px;padding:16px;margin-bottom:12px;box-shadow:0 1px 3px #0001}
+h2{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--hint)}
+.big{font-size:30px;font-weight:700}.sub{color:var(--hint);margin-top:4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+label{display:block;font-size:12px;color:var(--hint);margin-bottom:3px}
+input,select{width:100%;padding:10px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--tx);font-size:16px}
+button{padding:11px 16px;border:0;border-radius:10px;background:var(--acc);color:#fff;font-size:15px;font-weight:600;cursor:pointer}
+button.sec{background:var(--line);color:var(--tx)}
+.full{width:100%;margin-top:12px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border:0}
+.small{font-size:12px;color:var(--hint)}
+.del{background:none;color:var(--red);padding:4px 10px;font-size:18px}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+</style></head><body><main>
+<h1>⚡ Geely EX2 — журнал зарядок</h1>
+
+<div class="card" id="sum"></div>
+<div class="card"><h2>Расход между зарядками, кВт·ч/100 км</h2><svg id="chart" viewBox="0 0 600 160" width="100%"></svg></div>
+
+<div class="card"><h2>Новая зарядка</h2>
+<div class="grid">
+<div><label>Дата</label><input id="date" type="date"></div>
+<div><label>кВт·ч</label><input id="kwh" inputmode="decimal" placeholder="32"></div>
+<div><label>Цена за кВт·ч</label><input id="price" inputmode="decimal" placeholder="0.25"></div>
+<div><label>Пробег, км</label><input id="odo" inputmode="numeric" placeholder="15400"></div>
+<div><label>Тип</label><select id="kind"><option>AC</option><option>DC</option></select></div>
+<div><label>Место</label><input id="place" maxlength="100"></div>
+</div>
+<button class="full" id="save">Сохранить</button>
+<div class="small" style="margin-top:8px">Первая запись — точка отсчёта: 0 кВт·ч, любая цена и текущий пробег.</div>
+</div>
+
+<div class="card"><h2>По месяцам</h2><div id="months"></div></div>
+<div class="card"><h2>История</h2><div id="list"></div></div>
+
+<div class="card"><h2>Данные</h2>
+<div class="tools">
+<button class="sec" id="csv">Экспорт CSV</button>
+<button class="sec" id="bak">Резервная копия (JSON)</button>
+<button class="sec" id="imp">Импорт копии</button>
+<input id="file" type="file" accept=".json" hidden>
+</div>
+<div class="small" style="margin-top:8px">Данные хранятся в этом браузере. Периодически сохраняйте резервную копию.</div>
+</div>
+
+<script>
+const KEY='ex2_log_v1', CUR='BYN';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>parseFloat(String(v).replace(',','.'));
+const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){return[]}};
+const store=a=>localStorage.setItem(KEY,JSON.stringify(a));
+const sorted=a=>[...a].sort((x,y)=>x.odo-y.odo||x.id-y.id);
+const today=()=>new Date().toISOString().slice(0,10);
+
+function totals(rs){
+  if(rs.length<2)return null;
+  const km=rs[rs.length-1].odo-rs[0].odo; if(km<=0)return null;
+  let kwh=0,cost=0; rs.slice(1).forEach(r=>{kwh+=r.kwh;cost+=r.kwh*r.price});
+  return{km,kwh,cost,per100:kwh/km*100,cost100:cost/km*100};
+}
+function series(rs){
+  const o=[];
+  for(let i=1;i<rs.length;i++){const km=rs[i].odo-rs[i-1].odo;
+    if(km>0&&rs[i].kwh>0)o.push({date:rs[i].date,v:rs[i].kwh/km*100})}
+  return o;
+}
+function monthly(rs){
+  const m={};
+  rs.forEach(r=>{const k=r.date.slice(0,7);m[k]=m[k]||{kwh:0,cost:0,n:0};
+    m[k].kwh+=r.kwh;m[k].cost+=r.kwh*r.price;m[k].n++});
+  return Object.entries(m).sort((a,b)=>b[0].localeCompare(a[0]));
+}
+function chart(s){
+  const el=$('chart');
+  if(s.length<2){el.innerHTML='<text x="10" y="80" fill="#888" font-size="16">Нужно минимум 2 точки</text>';return}
+  const v=s.map(x=>x.v),mn=Math.min(...v),mx=Math.max(...v),d=(mx-mn)||1;
+  const P=v.map((y,i)=>[30+i*(550/(v.length-1)),135-((y-mn)/d)*105]);
+  el.innerHTML='<polyline fill="none" stroke="#0f9d8a" stroke-width="3" points="'+P.map(p=>p.join(',')).join(' ')+'"/>'
+   +P.map(p=>'<circle cx="'+p[0]+'" cy="'+p[1]+'" r="4" fill="#0f9d8a"/>').join('')
+   +'<text x="2" y="24" font-size="13" fill="#888">'+mx.toFixed(1)+'</text><text x="2" y="150" font-size="13" fill="#888">'+mn.toFixed(1)+'</text>';
+}
+function render(){
+  const all=load(), rs=sorted(all), t=totals(rs);
+  $('sum').innerHTML=t
+   ?'<div class="big">'+t.per100.toFixed(1)+' кВт·ч/100 км</div><div class="sub">'+t.cost100.toFixed(2)+' '+CUR+' за 100 км · '+t.km.toFixed(0)+' км · '+t.cost.toFixed(2)+' '+CUR+' всего</div>'
+   :'<div class="sub">Добавьте минимум две записи с разным пробегом, чтобы увидеть расход.</div>';
+  chart(series(rs));
+  $('months').innerHTML=monthly(rs).map(([k,m])=>'<div class="row"><span>'+k+'</span><span>'+m.kwh.toFixed(1)+' кВт·ч · '+m.cost.toFixed(2)+' '+CUR+' · '+m.n+' зар.</span></div>').join('')||'<div class="small">Нет данных</div>';
+  $('list').innerHTML=[...rs].reverse().map(r=>'<div class="row"><div><b>'+r.kwh+' кВт·ч</b> · '+(r.kwh*r.price).toFixed(2)+' '+CUR
+   +'<div class="small">'+r.date+' · '+r.odo+' км · '+r.kind+(r.place?' · '+esc(r.place):'')+'</div></div><button class="del" data-id="'+r.id+'" title="Удалить">✕</button></div>').join('')||'<div class="small">Пусто</div>';
+  const last=rs[rs.length-1]; if(last){if(!$('price').value)$('price').value=last.price; $('odo').placeholder='больше '+last.odo}
+}
+$('date').value=today();
+$('save').onclick=()=>{
+  const r={id:Date.now(),date:$('date').value||today(),kwh:num($('kwh').value),price:num($('price').value),
+    odo:num($('odo').value),kind:$('kind').value,place:$('place').value.trim()};
+  if([r.kwh,r.price,r.odo].some(isNaN)||r.kwh<0||r.price<0||r.odo<=0){alert('Заполните кВт·ч, цену и пробег числами');return}
+  const a=load();a.push(r);store(a);
+  $('kwh').value='';$('odo').value='';$('place').value='';render();
+};
+$('list').onclick=e=>{
+  const id=e.target.dataset&&e.target.dataset.id; if(!id)return;
+  if(confirm('Удалить запись?')){store(load().filter(r=>String(r.id)!==id));render()}
+};
+function download(name,text,type){
+  const b=new Blob([text],{type});const a=document.createElement('a');
+  a.href=URL.createObjectURL(b);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+$('csv').onclick=()=>{
+  const rows=sorted(load()).map(r=>[r.id,r.date,r.kwh,r.price,(r.kwh*r.price).toFixed(2),r.odo,r.kind,'"'+String(r.place).replace(/"/g,'""')+'"'].join(','));
+  download('ex2_charges.csv','\ufeffid,date,kwh,price,cost,odometer,type,place\n'+rows.join('\n'),'text/csv');
+};
+$('bak').onclick=()=>download('ex2_backup_'+today()+'.json',JSON.stringify(load(),null,1),'application/json');
+$('imp').onclick=()=>$('file').click();
+$('file').onchange=e=>{
+  const f=e.target.files[0]; if(!f)return;
+  const rd=new FileReader();
+  rd.onload=()=>{try{
+    const a=JSON.parse(rd.result);
+    if(!Array.isArray(a)||a.some(r=>typeof r.kwh!=='number'||typeof r.odo!=='number'))throw 0;
+    if(confirm('Заменить текущие данные ('+load().length+' записей) на '+a.length+' из файла?')){store(a);render()}
+  }catch(x){alert('Файл не похож на резервную копию')} e.target.value=''};
+  rd.readAsText(f);
+};
+render();
+</script></main></body></html>
