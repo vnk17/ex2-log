@@ -325,7 +325,7 @@ body.nosc{overflow:hidden}
 <datalist id="remNames"><option>Страховка (ОСАГО/КАСКО)</option><option>Техосмотр</option><option>Дорожный налог</option><option>Смена резины</option></datalist>
 <datalist id="docKeys"><option>VIN</option><option>Госномер</option><option>Страховая, телефон</option><option>Сервис, телефон</option><option>Код ГУ</option></datalist>
 <script>
-const KEY='ex2_v2',CARSRC='car.jpg';
+const KEY='ex2_v2',CARSRC='car.webp?v=3';
 const CATS=['Страховка','Техосмотр','Дорожный налог','ТО и ремонт','Мойка','Парковка','Штрафы','Платные дороги','Шины','Прочее'];
 const CCOL={'Зарядка':'#0ea58f','Страховка':'#2f6fed','Техосмотр':'#8b5cf6','Дорожный налог':'#06b6d4','ТО и ремонт':'#f59e0b','Мойка':'#38bdf8','Парковка':'#64748b','Штрафы':'#ef4444','Платные дороги':'#ec4899','Шины':'#84cc16','Прочее':'#94a3b8'};
 const SUB={tires:1,trips:1,stations:1,allst:1,calc:1,docs:1,apps:1,data:1};
@@ -366,7 +366,7 @@ const def=()=>({s:{name:'Geely EX2',plate:'',cur:'BYN',odo0:0,odo:0,batt:39.4,pe
   {id:6,name:'Проверка герметичности тяговой батареи',km:140000,mo:0,lastOdo:null,lastDate:''},
   {id:7,name:'ТО-0 (первичный осмотр)',km:5000,mo:6,lastOdo:null,lastDate:''}]});
 function migrate(d){
-  d.fixes=d.fixes||{};d.pwFix=d.pwFix||{};
+  d.rec=d.rec||null;d.fixes=d.fixes||{};d.pwFix=d.pwFix||{};
   d.plans=d.plans||[];d.marks=d.marks||{};d.s.learn=d.s.learn||{};if(!d.s.conn)d.s.conn='CCS2';
   d.mySt=d.mySt||[];
   if(d.s.planV!==2){if(d.s.plan)delete d.s.plan.cons;d.s.planV=2}
@@ -561,7 +561,7 @@ function pHome(){
   const park=D.s.park,lastCh=sortedCh().filter(c=>c.kwh>0).pop();
   const stB='<div class="stbar"><div class="stw" id="wxBox"><div class="wxic">'+ic('cloud',24)+'</div><div class="wxm"><div class="wxt"><b id="wxTemp">'+(W.t!=null?Math.round(W.t)+'°':'—')+'</b><span id="wxDesc">'+(W.t!=null?wxName(W.code):'Погода у машины')+'</span></div><div class="small" id="wxSub">'+(W.t!=null?'Гродно · ветер '+nf(W.wind,0)+' м/с':'загрузка прогноза…')+'</div></div></div><div class="chips stc">'+(al.length?al.slice(0,3).map(x=>'<span class="chip t'+x.lvl+'">'+ic(x.lvl===2?'clock':'cal',14)+esc(x.t)+'</span>').join('')+(al.length>3?'<span class="chip">ещё '+(al.length-3)+'</span>':''):'<span class="chip ok">'+ic('leaf',14)+'Всё в порядке, срочных дел нет</span>')+(D.s.activePlan&&D.plans.find(p=>p.id===D.s.activePlan&&p.status==='planned')?'<button class="chip t1" data-act="go" data-p="trips" style="margin-top:6px">'+ic('route',14)+'Завершите поездку: '+esc(D.plans.find(p=>p.id===D.s.activePlan).to)+'</button>':'')+'</div></div>';
   const ap=activePlanObj();
-  let h=stB+(ap?'<div class="card live" id="liveBox">'+liveHtml(ap)+'</div>':'<button class="gc hc" style="width:100%;margin-bottom:12px" data-act="driveOrBuild"><div class="lic" style="--c:#2f6fed">'+ic('gauge',20)+'</div><div><b>Режим в пути</b><div class="t">Следит за поездкой по геолокации: станция, заряд, отклонение от плана</div></div></button>')+'<div class="gar"><div class="gtop"><div><div class="gtitle">Моя машина</div>'
+  let h=stB+(recOn()&&!ap?recBanner():'')+(ap?'<div class="card live" id="liveBox">'+liveHtml(ap)+'</div>':'<button class="gc hc" style="width:100%;margin-bottom:12px" data-act="driveOrBuild"><div class="lic" style="--c:#2f6fed">'+ic('gauge',20)+'</div><div><b>Режим в пути</b><div class="t">Следит за поездкой по геолокации: станция, заряд, отклонение от плана</div></div></button>')+'<div class="gar"><div class="gtop"><div><div class="gtitle">Моя машина</div>'
    +'<div class="gpark" data-act="parkInfo">'+(park?'Припаркована · '+esc(park.name||'сохранённое место')+' ›':esc(D.s.name)+(D.s.plate?' · '+esc(D.s.plate):''))+'</div></div>'
    +'<div class="gbtns"><button class="ib2" data-act="themeCycle" title="Тема">'+ic(thIc,19)+'</button><button class="ib2" data-act="photo" title="Фото">'+ic('cam',19)+'</button></div></div>'
    +'<div class="gcar">'+img+'</div><div class="gupd">'+(lastCh?'Последняя зарядка: '+dmy(lastCh.date).slice(0,5)+' · '+nf(lastCh.kwh,0)+' кВт·ч':'Добавьте первую зарядку')+'</div></div>';
@@ -706,7 +706,7 @@ function donutLeg(items,total){
 }
 function sheetExp(){openSheet('Новый расход','<div class="grid">'+sel('ecat','Категория',CATS,'Прочее')+fld('eamt','Сумма, '+D.s.cur,{mode:'decimal'})+fld('edate','Дата',{type:'date',v:todayS()})+fld('eodo','Пробег (необяз.)',{mode:'numeric'})+'</div><div style="margin-top:12px">'+fld('enote','Заметка')+'</div>','addExp')}
 
-const APP_VER='2.5 · 18.12.2026';
+const APP_VER='2.7 · 18.12.2026';
 function pMore(){
   const s=D.s,groups=[
     ['Поездки и зарядка',[['map','map','Карта и маршрут','#0ea58f','Станции, варианты поездки, тарифы'],['allst','plug','Все станции','#10b981','Найденные и ваши, поиск, экспорт'],['stations','pin','Избранное','#f59e0b','Любимые станции и ваши зарядки'],['trips','route','Поездки','#2f6fed','Журнал маршрутов'],['calc','calc','Калькуляторы','#8b5cf6','Запас хода, сравнение с бензином']]],
@@ -732,7 +732,7 @@ function pTires(){
 function sheetTire(){openSheet('Новый комплект','<div class="grid">'+fld('tn','Название',{ph:'Зимние Nokian'})+sel('tk','Сезон',['Лето','Зима','Всесезон'],'Зима')+fld('ts','Размер',{ph:'215/55 R17'})+fld('td','Дата покупки',{type:'date'})+fld('tp','Цена комплекта',{mode:'decimal'})+fld('tpr','Давление, бар',{mode:'decimal'})+'</div><label style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="f_tex" checked style="width:auto"> добавить цену в расходы</label>','addTire')}
 function pTrips(){
   const pl=[...D.plans].sort((a,b)=>b.ts-a.ts).slice(0,12);
-  return head('Поездки','sheetTrip')+(pl.length?'<div class="sech"><span>План и факт</span><b>'+pl.length+'</b></div>'+pl.map(planCard).join('')+'<div class="sech"><span>Журнал</span></div>':'')+'<div class="card">'+([...D.trips].sort((a,b)=>b.date.localeCompare(a.date)).map(t=>li('route','#2f6fed',esc(t.route),dmy(t.date)+' · '+nf(t.km,0)+' км'+(t.temp!=null?' · '+t.temp+' °C':'')+(t.note?' · '+esc(t.note):''),t.kwh?nf(t.kwh/t.km*100)+' /100':'',t.kwh?nf(t.kwh)+' кВт·ч':'','delTrip',t.id)).join('')||empty('Пока нет поездок'))+'</div><div class="small" style="text-align:center">Нажмите на поездку, чтобы удалить</div>';
+  return head('Поездки','sheetTrip')+(recOn()?recBanner():'')+'<div class="chips" style="margin:0 0 10px"><label class="chip" for="gpxIn" style="cursor:pointer">Импорт GPX из трекера</label><input type="file" id="gpxIn" accept=".gpx,.xml,application/gpx+xml,text/xml" multiple style="display:none"></div>'+(pl.length?'<div class="sech"><span>План и факт</span><b>'+pl.length+'</b></div>'+pl.map(planCard).join('')+'<div class="sech"><span>Журнал</span></div>':'')+'<div class="card">'+([...D.trips].sort((a,b)=>b.date.localeCompare(a.date)).map(t=>li('route','#2f6fed',esc(t.route),dmy(t.date)+' · '+nf(t.km,0)+' км'+(t.temp!=null?' · '+t.temp+' °C':'')+(t.note?' · '+esc(t.note):''),t.kwh?nf(t.kwh/t.km*100)+' /100':(t.rec?fmtDur(t.dur):''),t.kwh?nf(t.kwh)+' кВт·ч':(t.rec&&t.avg?'ср. '+t.avg+' км/ч':''),t.rec?'tripOpen':'delTrip',t.id)).join('')||empty('Пока нет поездок'))+'</div><div class="small" style="text-align:center">Нажмите на поездку: записанные откроются с картой маршрута, остальные можно удалить</div>';
 }
 function sheetTrip(){openSheet('Новая поездка','<div class="grid">'+fld('pd','Дата',{type:'date',v:todayS()})+fld('pr','Маршрут',{ph:'Гродно — Вильнюс'})+fld('pk','Расстояние, км',{mode:'numeric'})+fld('pe','Потрачено, кВт·ч',{mode:'decimal'})+fld('pt','Темп., °C',{mode:'decimal'})+'</div><div class="fld" style="margin-top:12px"><label>Заметки</label><textarea id="f_pn" rows="2"></textarea></div>','addTrip')}
 function pStations(){
@@ -1397,9 +1397,9 @@ function planCard(p){
    +(ok?'<div class="chips" style="margin-top:8px"><button class="chip" data-act="planDel" data-id="'+p.id+'">Удалить запись</button></div>':'')+'</div>';
 }
 A.planFinish=d=>{const p=D.plans.find(x=>String(x.id)===String(d.id));if(!p)return;ctx={planId:p.id};
-  openSheet('Завершить поездку','<div class="small" style="margin-bottom:10px">'+esc(p.from)+' → '+esc(p.to)+', '+nf(p.dist,0)+' км. Введите фактические данные: приложение сравнит их с планом и подстроит расчёт.</div><div class="grid">'+fld('pfs','Заряд на финише, %',{mode:'numeric',ph:'по приборке'})+fld('pfc','Заряжено в пути, кВт·ч',{mode:'decimal',v:Math.round(p.stops.reduce((a,s)=>a+s.kwh,0)*10)/10})+fld('pft','Время в пути, мин',{mode:'numeric',ph:'необязательно'})+fld('pfm','Оплачено за зарядки, '+D.s.cur,{mode:'decimal',ph:'необязательно'})+'</div>','planSave')};
+  openSheet('Завершить поездку','<div class="small" style="margin-bottom:10px">'+esc(p.from)+' → '+esc(p.to)+', '+nf(p.dist,0)+' км. Введите фактические данные: приложение сравнит их с планом и подстроит расчёт.</div><div class="grid">'+fld('pfs','Заряд на финише, %',{mode:'numeric',ph:'по приборке'})+fld('pfc','Заряжено в пути, кВт·ч',{mode:'decimal',v:Math.round(p.stops.reduce((a,s)=>a+s.kwh,0)*10)/10})+fld('pft','Время в пути, мин',{mode:'numeric',v:recOn()?Math.round((Date.now()-D.rec.t0)/60000):'',ph:'необязательно'})+fld('pfm','Оплачено за зарядки, '+D.s.cur,{mode:'decimal',ph:'необязательно'})+'</div>','planSave')};
 A.planSave=()=>{const s=num('pfs'),c=num('pfc'),t=num('pft'),m=num('pfm');if(isNaN(s)||s<0||s>100){alert('Укажите заряд на финише, %');return}
-  const p=planDone(ctx.planId,{socEnd:s,chg:isNaN(c)?0:c,tmin:isNaN(t)?0:t,cost:isNaN(m)?null:m});closeSheet();render();if(p)toast('Сохранено. Поправка расхода: ×'+nf(D.s.learn[p.bk].k,2))};
+  const p=planDone(ctx.planId,{socEnd:s,chg:isNaN(c)?0:c,tmin:isNaN(t)?0:t,cost:isNaN(m)?null:m});if(recOn()){D.rec.planId=D.rec.planId||ctx.planId;recStop(true)}closeSheet();render();if(p)toast('Сохранено. Поправка расхода: ×'+nf(D.s.learn[p.bk].k,2))};
 A.planDel=d=>{D.plans=D.plans.filter(x=>String(x.id)!==String(d.id));save();closeSheet();render()};
 A.planOpen=d=>{A.go({p:'trips'})};
 
@@ -2486,20 +2486,22 @@ GBT
 const GEO={pos:null,ts:0,err:null,watch:null};
 function geoGet(cb,force){
   if(!navigator.geolocation){GEO.err='none';if(cb)cb(null);return}
-  navigator.geolocation.getCurrentPosition(p=>{GEO.pos={lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy};GEO.ts=Date.now();GEO.err=null;onGeo();if(cb)cb(GEO.pos)},e=>{GEO.err=e&&e.code===1?'denied':'fail';onGeo();if(cb)cb(null)},{enableHighAccuracy:true,timeout:15000,maximumAge:force?0:30000});
+  navigator.geolocation.getCurrentPosition(p=>{GEO.pos={lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy,spd:p.coords.speed};GEO.ts=Date.now();GEO.err=null;onGeo();if(cb)cb(GEO.pos)},e=>{GEO.err=e&&e.code===1?'denied':'fail';onGeo();if(cb)cb(null)},{enableHighAccuracy:true,timeout:15000,maximumAge:force?0:30000});
 }
-function geoNeed(){return !!(activePlanObj()||page==='map'||($('dvTop')))}
+function geoNeed(){return !!(recOn()||activePlanObj()||page==='map'||$('dvTop')||$('fdTop'))}
 function geoSync(){
   if(!navigator.geolocation)return;
   if(geoNeed()&&GEO.watch==null&&GEO.err!=='denied'){
-    GEO.watch=navigator.geolocation.watchPosition(p=>{GEO.pos={lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy};GEO.ts=Date.now();GEO.err=null;onGeo()},e=>{GEO.err=e&&e.code===1?'denied':'fail';onGeo()},{enableHighAccuracy:true,maximumAge:8000,timeout:20000});
+    GEO.watch=navigator.geolocation.watchPosition(p=>{GEO.pos={lat:p.coords.latitude,lng:p.coords.longitude,acc:p.coords.accuracy,spd:p.coords.speed};GEO.ts=Date.now();GEO.err=null;onGeo()},e=>{GEO.err=e&&e.code===1?'denied':'fail';onGeo()},{enableHighAccuracy:true,maximumAge:8000,timeout:20000});
   }else if(!geoNeed()&&GEO.watch!=null){navigator.geolocation.clearWatch(GEO.watch);GEO.watch=null}
 }
 function onGeo(){
   try{
     if(M.map&&GEO.pos){if(!M.me){M.me=L.circleMarker([GEO.pos.lat,GEO.pos.lng],{radius:8,color:'#fff',weight:3,fillColor:'#2f6fed',fillOpacity:1,interactive:false}).addTo(M.map)}else M.me.setLatLng([GEO.pos.lat,GEO.pos.lng]);
       if(M.followMe){M.map.setView([GEO.pos.lat,GEO.pos.lng],Math.max(M.map.getZoom(),11));M.followMe=false}}
+    if(recOn()&&GEO.pos)recAdd(GEO.pos);
     if($('dvTop'))updDrive();
+    if($('fdTop')||$('recTxt'))updRec();
     if($('liveBox'))liveFill();
     if(page==='home'&&GEO.err==='denied'&&$('geoWarn')===null){const b=document.querySelector('.stc');if(b)b.insertAdjacentHTML('beforeend','<button class="chip t1" id="geoWarn" data-act="geoRetry">Геолокация выключена: включите, чтобы приложение следило в пути</button>')}
   }catch(e){}
@@ -2526,17 +2528,17 @@ function liveInfo(p){
 function liveHtml(p){
   const li0=liveInfo(p),head='<div class="head" style="margin:0 0 8px"><div><div class="lt">'+esc(p.from)+' → '+esc(p.to)+'</div><div class="ls">'+nf(p.dist,0)+' км · '+esc(p.label)+'</div></div><span class="chip t1">в пути</span></div>';
   if(!li0)return head+'<div class="small">'+(GEO.err==='denied'?'Геолокация запрещена: разрешите её, чтобы приложение следило за поездкой.':'Определяем ваше положение…')+'</div><div class="chips" style="margin-top:8px"><button class="btn sm" data-act="geoRetry">Включить геолокацию</button><button class="btn sm sec" data-act="drive">Режим в пути</button></div>';
-  return head+'<div class="dvrow"><div><span>Пройдено</span><b>'+nf(li0.km,0)+' км'+(li0.off>3?' · вне маршрута':'')+'</b></div><div><span>'+(li0.nx?'Следующая станция':'До финиша')+'</span><b>'+(li0.nx?esc(li0.nx.name)+' · '+nf(li0.nx.pos-li0.km,0)+' км':nf(li0.left,0)+' км')+'</b></div></div><div class="small" style="margin-top:8px">По плану сейчас ≈ '+nf(li0.plan,0)+'% заряда.</div><div class="chips" style="margin-top:8px"><button class="btn sm" data-act="drive">Режим в пути</button><button class="btn sm sec" data-act="planFinish" data-id="'+p.id+'">Завершить поездку</button></div>';
+  return head+(recOn()?'<div class="small" style="margin-bottom:6px">Запись маршрута: <b>'+nf(D.rec.dist,1)+' км</b> · '+fmtDur((Date.now()-D.rec.t0)/60000)+'</div>':'')+'<div class="dvrow"><div><span>Пройдено</span><b>'+nf(li0.km,0)+' км'+(li0.off>3?' · вне маршрута':'')+'</b></div><div><span>'+(li0.nx?'Следующая станция':'До финиша')+'</span><b>'+(li0.nx?esc(li0.nx.name)+' · '+nf(li0.nx.pos-li0.km,0)+' км':nf(li0.left,0)+' км')+'</b></div></div><div class="small" style="margin-top:8px">По плану сейчас ≈ '+nf(li0.plan,0)+'% заряда.</div><div class="chips" style="margin-top:8px"><button class="btn sm" data-act="drive">Режим в пути</button><button class="btn sm sec" data-act="planFinish" data-id="'+p.id+'">Завершить поездку</button></div>';
 }
 function liveFill(){const b=$('liveBox'),p=activePlanObj();if(b&&p)b.innerHTML=liveHtml(p)}
-A.driveOrBuild=()=>{if(activePlanObj()||(M.res&&M.ctx&&M.vars)){A.drive();return}toast('Сначала постройте маршрут в «Карте» и нажмите «Режим в пути»');A.go({p:'map'})};
+A.driveOrBuild=()=>{if(activePlanObj()||(M.res&&M.ctx&&M.vars)){A.drive();return}A.driveFree()};
 A.drive=()=>{
   if(M.res&&M.ctx&&M.vars)savePlan();
   const p=activePlanObj();if(!p){toast('Сначала постройте маршрут и нажмите «Поехали»');return}
-  _dvTouched=false;
+  _dvTouched=false;recStart(p.id);
   openSheet('В пути','<div class="drv"><div class="dvb" id="dvTop">Ждём геопозицию…</div><div class="dvrow"><div><span>Следующая станция</span><b id="dvNext">—</b></div><div><span>До финиша</span><b id="dvEnd">—</b></div></div>'
-   +'<div class="sochead" style="margin-top:12px"><span>Заряд сейчас (по приборке)</span><b id="dvSocV">—</b></div><input type="range" id="f_dvSoc" min="1" max="100" step="1" value="'+Math.round(p.soc0e||p.soc0)+'"><div class="small" id="dvDiff">Подвиньте ползунок, чтобы сравнить с планом.</div><div class="small" id="dvWarn" style="margin-top:6px"></div></div><div class="small" style="margin-top:12px">Приложение следит за положением, пока открыто. Расчёт идёт по плану выбранного варианта и вашему заряду.</div>',null);
-  geoSync();if(!GEO.pos)geoGet(null,true);updDrive();
+   +'<div class="sochead" style="margin-top:12px"><span>Заряд сейчас (по приборке)</span><b id="dvSocV">—</b></div><input type="range" id="f_dvSoc" min="1" max="100" step="1" value="'+Math.round(p.soc0e||p.soc0)+'"><div class="small" id="dvDiff">Подвиньте ползунок, чтобы сравнить с планом.</div><div class="small" id="dvWarn" style="margin-top:6px"></div><div class="small" id="dvRec" style="margin-top:6px"></div></div><div class="small" style="margin-top:12px">Приложение следит за положением и записывает маршрут, пока открыто. Не блокируйте экран: система останавливает слежение. Запись попадёт в «Поездки».</div><div class="chips" style="margin-top:8px"><button class="btn sm sec" data-act="recStop">Остановить и сохранить запись</button></div>',null);
+  geoSync();if(!GEO.pos)geoGet(null,true);updDrive();updRec();
 };
 function updDrive(){
   const top=$('dvTop'),p=activePlanObj();if(!top||!p)return;
@@ -2632,6 +2634,133 @@ function endFix(){const x=$('xh'),f=$('fixbar');if(x)x.remove();if(f)f.remove();
 A.fixOk=()=>{const s=M.fixS;if(!s||!M.map)return;const c=M.map.getCenter();applyFix(s,c.lat,c.lng);endFix();setTimeout(()=>openStation(s),200)};
 A.fixCancel=()=>{const s=M.fixS;endFix();if(s)openStation(s)};
 A.fixReset=()=>{const s=window._curSt;if(!s)return;if(s.mine){const m=(D.mySt||[]).find(x=>x===s||sid(x)===sid(s));if(m)delete m.fix}else if(D.fixes)delete D.fixes[sid(s)];save();setAll(M.osm||[]);drawStations();toast('Уточнение сброшено');openStation(s)};
+
+/* ---------- route recording ---------- */
+const REC={pts:[],tmr:null,wl:null,dirty:false};
+const recOn=()=>!!(D.rec&&D.rec.on);
+const fmtDur=m=>m>=60?Math.floor(m/60)+' ч '+p2(Math.round(m%60))+' мин':Math.round(m)+' мин';
+async function recStart(planId){
+  if(recOn()){if(planId&&!D.rec.planId){D.rec.planId=planId;save()}return}
+  D.rec={id:uid(),on:true,t0:Date.now(),dist:0,mov:0,max:0,n:0,planId:planId||null,last:null,still:Date.now()};
+  REC.pts=[];REC.dirty=true;save();geoSync();recWake();recLoop();
+  if(GEO.pos)recAdd(GEO.pos);
+  toast('Запись маршрута началась');
+}
+function recLoop(){clearInterval(REC.tmr);REC.tmr=setInterval(recTick,15000)}
+async function recResume(){
+  if(!recOn())return;
+  const c=await idbGet('trk_'+D.rec.id);REC.pts=Array.isArray(c)?c:[];
+  if(REC.pts.length)D.rec.last=REC.pts[REC.pts.length-1];
+  recLoop();geoSync();recWake();updRec();
+}
+function recAdd(pos){
+  const r=D.rec;if(!r||!r.on||!pos)return;
+  const now=Date.now();
+  if(pos.acc>60&&r.last&&now-r.last[2]<120000)return;
+  const pt=[+pos.lat.toFixed(5),+pos.lng.toFixed(5),now];
+  if(!r.last){REC.pts.push(pt);r.last=pt;r.n=1;r.still=now;REC.dirty=true;return}
+  const d=hav([r.last[0],r.last[1]],[pt[0],pt[1]]),dt=(now-r.last[2])/1000;
+  if(d<.035||dt<1)return;
+  if(d*1000/dt>70){r.rej=(r.rej||0)+1;if(r.rej>=4){r.last=pt;REC.pts.push(pt);r.n++;r.rej=0;r.still=now;REC.dirty=true}return}
+  r.rej=0;
+  const v=d*3600/dt;
+  r.dist+=d;if(v>3&&dt<180)r.mov+=dt;
+  const sp=pos.spd!=null&&!isNaN(pos.spd)?pos.spd*3.6:v;if(sp<200&&sp>r.max)r.max=sp;
+  if(d>=.08)r.still=now;
+  r.last=pt;r.n++;REC.pts.push(pt);REC.dirty=true;
+}
+function recTick(){
+  const r=D.rec;if(!r||!r.on){clearInterval(REC.tmr);return}
+  if(REC.dirty){idbSet('trk_'+r.id,REC.pts);save();REC.dirty=false}
+  if(Date.now()-r.still>45*60000){recStop(true).then(t=>{if(t)toast('Запись остановлена автоматически: стоянка больше 45 минут')});return}
+  updRec();
+}
+function updRec(){
+  const r=D.rec;if(!r||!r.on)return;
+  const mins=(Date.now()-r.t0)/60000,avg=r.mov>60?r.dist/(r.mov/3600):0,sp=GEO.pos&&GEO.pos.spd!=null&&!isNaN(GEO.pos.spd)?GEO.pos.spd*3.6:null;
+  const t=$('recTxt');if(t)t.textContent=nf(r.dist,1)+' км · '+fmtDur(mins)+(avg?' · ср. '+nf(avg,0)+' км/ч':'');
+  const d=$('dvRec');if(d)d.innerHTML='Запись маршрута: <b>'+nf(r.dist,1)+' км</b> · '+fmtDur(mins);
+  const set=(id,v)=>{const e=$(id);if(e)e.textContent=v};
+  set('fdKm',nf(r.dist,1)+' км');set('fdTm',fmtDur(mins));set('fdSp',sp!=null?nf(sp,0)+' км/ч':'—');set('fdAv',avg?nf(avg,0)+' км/ч':'—');
+  if($('fdTop'))$('fdTop').textContent=GEO.pos?(r.n>1?'Запись идёт':'Ждём движения…'):(GEO.err==='denied'?'Нет доступа к геопозиции':'Ждём геопозицию…');
+}
+function thin(pts,max){if(pts.length<=max)return pts.map(p=>[+p[0].toFixed(4),+p[1].toFixed(4)]);const o=[],k=(pts.length-1)/(max-1);for(let i=0;i<max;i++){const p=pts[Math.round(i*k)];o.push([+p[0].toFixed(4),+p[1].toFixed(4)])}return o}
+async function recStop(keep){
+  const r=D.rec;if(!r||!r.on)return null;
+  clearInterval(REC.tmr);recWakeOff();
+  const pts=REC.pts.slice();D.rec=null;REC.pts=[];REC.dirty=false;
+  if(!keep||r.dist<.3||pts.length<3){idbSet('trk_'+r.id,null);save();geoSync();toast('Запись слишком короткая, не сохранена');return null}
+  await idbSet('trk_'+r.id,pts);
+  const t1=pts[pts.length-1][2],plan=r.planId&&D.plans.find(x=>x.id===r.planId),d0=new Date(r.t0);
+  const t={id:r.id,date:fd(d0),route:plan?plan.from+' → '+plan.to:'Поездка '+p2(d0.getHours())+':'+p2(d0.getMinutes()),km:Math.round(r.dist*10)/10,kwh:'',temp:null,note:'запись GPS',rec:1,t0:r.t0,t1,dur:Math.round((t1-r.t0)/60000),mov:Math.round(r.mov/60),avg:r.mov>60?Math.round(r.dist/(r.mov/3600)):0,max:Math.round(r.max),poly:thin(pts,120),planId:r.planId||null};
+  D.trips.push(t);save();geoSync();render();
+  toast('Поездка записана: '+nf(t.km,1)+' км');
+  return t;
+}
+async function recWake(){try{if('wakeLock' in navigator&&!REC.wl){REC.wl=await navigator.wakeLock.request('screen');REC.wl.addEventListener('release',()=>{REC.wl=null})}}catch(e){}}
+function recWakeOff(){try{if(REC.wl)REC.wl.release()}catch(e){}REC.wl=null}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&recOn()){recWake();geoSync();updRec()}});
+const recBanner=()=>'<div class="card live" id="recBox"><div class="head" style="margin:0 0 6px"><div><div class="lt">Идёт запись маршрута</div><div class="ls" id="recTxt">…</div></div><span class="chip t1">REC</span></div><div class="chips"><button class="btn sm" data-act="driveOpen">Открыть</button><button class="btn sm sec" data-act="recStop">Остановить и сохранить</button></div></div>';
+A.recStop=()=>{recStop(true).then(t=>{closeSheet();if(t)A.go({p:'trips'})})};
+A.driveOpen=()=>{if(activePlanObj())A.drive();else A.driveFree()};
+A.driveFree=()=>{
+  recStart(null);
+  openSheet('В пути','<div class="drv"><div class="dvb" id="fdTop">Ждём геопозицию…</div><div class="dvrow"><div><span>Пройдено</span><b id="fdKm">0 км</b></div><div><span>Время</span><b id="fdTm">0 мин</b></div></div><div class="dvrow" style="margin-top:8px"><div><span>Скорость</span><b id="fdSp">—</b></div><div><span>Средняя</span><b id="fdAv">—</b></div></div></div><div class="small" style="margin:12px 0">Маршрут записывается по геолокации, пока приложение открыто, и сохранится в «Поездках». Не закрывайте приложение и не блокируйте экран: система останавливает слежение.</div><div class="chips"><button class="btn" data-act="recStop">Остановить и сохранить</button></div>',null);
+  geoSync();if(!GEO.pos)geoGet(null,true);updRec();
+};
+A.tripOpen=d=>{
+  const t=D.trips.find(x=>String(x.id)===String(d.id));if(!t)return;ctx={tripId:t.id};
+  let svg='';
+  if(t.poly&&t.poly.length>1){
+    const la=t.poly.map(p=>p[0]),lo=t.poly.map(p=>p[1]),mla=(Math.min(...la)+Math.max(...la))/2,cx=Math.cos(mla*Math.PI/180);
+    const x=t.poly.map(p=>p[1]*cx),y=t.poly.map(p=>-p[0]),x0=Math.min(...x),x1=Math.max(...x),y0=Math.min(...y),y1=Math.max(...y),W=300,H=170,pd=14,sc=Math.min((W-2*pd)/Math.max(x1-x0,1e-6),(H-2*pd)/Math.max(y1-y0,1e-6)),ox=(W-(x1-x0)*sc)/2,oy=(H-(y1-y0)*sc)/2;
+    const pt=t.poly.map((p,i)=>((x[i]-x0)*sc+ox).toFixed(1)+','+((y[i]-y0)*sc+oy).toFixed(1));
+    const a=pt[0].split(','),b=pt[pt.length-1].split(',');
+    svg='<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;border-radius:14px;background:var(--bg2,#0001);margin-bottom:10px"><polyline points="'+pt.join(' ')+'" fill="none" stroke="#2f6fed" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="'+a[0]+'" cy="'+a[1]+'" r="5.5" fill="#10b981" stroke="#fff" stroke-width="2"/><circle cx="'+b[0]+'" cy="'+b[1]+'" r="5.5" fill="#ef4444" stroke="#fff" stroke-width="2"/></svg>';
+  }
+  const hm=ts=>{const d=new Date(ts);return p2(d.getHours())+':'+p2(d.getMinutes())};
+  const rows=[['Расстояние',nf(t.km,1)+' км'],['Время в пути',fmtDur(t.dur)+(t.mov?' (в движении '+fmtDur(t.mov)+')':'')],['Средняя скорость',t.avg?t.avg+' км/ч (в движении)':'—'],['Максимальная',t.max?t.max+' км/ч':'—'],['Старт — финиш',hm(t.t0)+' — '+hm(t.t1)],['Расход',t.kwh?nf(t.kwh/t.km*100,1)+' кВт·ч/100 км ('+nf(t.kwh,1)+' кВт·ч)':'не указан']];
+  openSheet(esc(t.route),svg+'<div class="card" style="padding:4px 16px">'+rows.map(r=>'<div class="li" style="padding:9px 0"><div class="lim"><div class="ls">'+r[0]+'</div></div><div class="lr"><div class="lt">'+r[1]+'</div></div></div>').join('')+'</div>'+fld('tkwh','Израсходовано за поездку, кВт·ч (по бортовому)',{mode:'decimal',v:t.kwh||'',ph:'необязательно'})+'<div class="chips" style="margin-top:10px"><button class="btn sm sec" data-act="tripGpx" data-id="'+t.id+'">Скачать GPX</button><button class="btn sm sec" data-act="tripDel" data-id="'+t.id+'">Удалить</button></div>','tripKwh','Сохранить');
+};
+A.tripKwh=()=>{const t=D.trips.find(x=>x.id===ctx.tripId);if(!t)return;const v=num('tkwh');t.kwh=(isNaN(v)||v<=0)?'':v;save();closeSheet();render()};
+A.tripDel=d=>{if(confirm('Удалить поездку?')){D.trips=D.trips.filter(t=>String(t.id)!==String(d.id));idbSet('trk_'+d.id,null);save();closeSheet();render()}};
+A.tripGpx=async d=>{
+  const t=D.trips.find(x=>String(x.id)===String(d.id));if(!t)return;
+  let pts=await idbGet('trk_'+t.id);if(!Array.isArray(pts)||!pts.length)pts=(t.poly||[]).map((p,i)=>[p[0],p[1],t.t0+i*(t.t1-t.t0)/Math.max(1,t.poly.length-1)]);
+  const x='<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="EX2 Журнал" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>'+String(t.route).replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</name><trkseg>'+pts.map(p=>'<trkpt lat="'+p[0]+'" lon="'+p[1]+'"><time>'+new Date(p[2]).toISOString()+'</time></trkpt>').join('')+'</trkseg></trk></gpx>';
+  fileOut('trip-'+t.date+'.gpx',x,'application/gpx+xml');
+};
+
+/* ---------- GPX import ---------- */
+function gpxToTrip(xml,fname){
+  const doc=new DOMParser().parseFromString(xml,'application/xml');
+  if(doc.querySelector('parsererror'))throw new Error('bad xml');
+  let nodes=[...doc.getElementsByTagName('trkpt')];if(!nodes.length)nodes=[...doc.getElementsByTagName('rtept')];
+  const raw=nodes.map(n=>{const tm=n.getElementsByTagName('time')[0];return[parseFloat(n.getAttribute('lat')),parseFloat(n.getAttribute('lon')),tm?Date.parse(tm.textContent):null]}).filter(p=>!isNaN(p[0])&&!isNaN(p[1]));
+  if(raw.length<3)throw new Error('few');
+  const hasT=raw.every(p=>p[2]!=null&&!isNaN(p[2]));
+  const pts=[raw[0]];let dist=0,mov=0,max=0;
+  for(let i=1;i<raw.length;i++){
+    const a=pts[pts.length-1],b=raw[i],d=hav([a[0],a[1]],[b[0],b[1]]);if(d<.035)continue;
+    if(hasT){const dt=(b[2]-a[2])/1000;if(dt<=0)continue;if(d*1000/dt>70)continue;const v=d*3600/dt;if(v>3&&dt<180)mov+=dt;if(v<200&&v>max&&dt>=3)max=v}
+    dist+=d;pts.push(b);
+  }
+  if(dist<.3)throw new Error('short');
+  const t0=hasT?pts[0][2]:Date.now(),t1=hasT?pts[pts.length-1][2]:t0,d0=new Date(t0),nm=doc.getElementsByTagName('name')[0];
+  const nmt=nm&&nm.textContent.trim();
+  return{pts:hasT?pts:pts.map((p,i)=>[p[0],p[1],t0+i]),trip:{id:uid(),date:fd(d0),route:nmt||(hasT?'Поездка '+p2(d0.getHours())+':'+p2(d0.getMinutes()):String(fname||'Маршрут GPX').replace(/\.\w+$/,'')),km:Math.round(dist*10)/10,kwh:'',temp:null,note:'импорт GPX',rec:1,t0,t1,dur:hasT?Math.round((t1-t0)/60000):0,mov:Math.round(mov/60),avg:mov>60?Math.round(dist/(mov/3600)):0,max:Math.round(max),poly:thin(pts,120),planId:null}};
+}
+document.addEventListener('change',async e=>{
+  const el=e.target;if(!el||el.id!=='gpxIn'||!el.files)return;
+  let ok=0,dup=0,fail=0;
+  for(const f of el.files){
+    try{const r=gpxToTrip(await f.text(),f.name);
+      if(D.trips.some(t=>t.rec&&Math.abs(t.t0-r.trip.t0)<6e4&&Math.abs(t.km-r.trip.km)<.3)){dup++;continue}
+      await idbSet('trk_'+r.trip.id,r.pts);D.trips.push(r.trip);ok++}catch(err){fail++}
+  }
+  el.value='';save();render();
+  toast(ok?'Импортировано поездок: '+ok+(dup?', уже были: '+dup:'')+(fail?', не удалось: '+fail:''):(dup?'Эти поездки уже добавлены':'Не удалось прочитать GPX-файл (нужен трек с точками)'));
+});
 const _unused=0;
 
 /* ---------- shell ---------- */
@@ -2900,7 +3029,7 @@ applyTheme();
 render();
 setTimeout(()=>{loadStations().catch(()=>{})},2500);
 setTimeout(()=>{syncStart()},1200);
-setTimeout(()=>{geoGet(null);geoSync()},700);
+setTimeout(()=>{geoGet(null);geoSync();recResume()},700);
 setTimeout(()=>{if(D.s.seedGrodno!==1&&navigator.onLine!==false){importEvr(SEED_EVR,{quiet:true}).then(()=>{if(!(D.s.impFail&&D.s.impFail.length>40)){D.s.seedGrodno=1;save()}})}},6000);
 if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0&&window.isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>
