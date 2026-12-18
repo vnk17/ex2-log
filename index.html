@@ -359,6 +359,7 @@ body.nosc{overflow:hidden}
 .tipl:before{content:"";position:absolute;left:2px;top:.72em;width:6px;height:6px;border-radius:50%;background:linear-gradient(135deg,var(--acc),var(--acc2))}
 .card.tip{background:linear-gradient(135deg,color-mix(in srgb,var(--acc) 10%,var(--card)),var(--card))}
 .tmap{height:240px;border-radius:18px;overflow:hidden;margin-bottom:10px;background:var(--soft);position:relative}.tmap svg{display:block;height:100%}.tmap .leaflet-container{background:var(--soft)}
+#nav button{position:relative}.nb{position:absolute;top:6px;right:calc(50% - 20px);width:9px;height:9px;border-radius:50%;background:#ef4444;border:2px solid var(--card,#fff);animation:pulse 1.8s infinite}
 </style></head><body>
 <div id="app"></div>
 <nav id="nav"></nav>
@@ -606,7 +607,7 @@ function pHome(){
   const park=D.s.park,lastCh=sortedCh().filter(c=>c.kwh>0).pop();
   const stB='<div class="stbar"><div class="stw" id="wxBox"><div class="wxic">'+ic('cloud',24)+'</div><div class="wxm"><div class="wxt"><b id="wxTemp">'+(W.t!=null?Math.round(W.t)+'°':'—')+'</b><span id="wxDesc">'+(W.t!=null?wxName(W.code):'Погода у машины')+'</span></div><div class="small" id="wxSub">'+(W.t!=null?'Гродно · ветер '+nf(W.wind,0)+' м/с':'загрузка прогноза…')+'</div></div></div><div class="chips stc">'+(al.length?al.slice(0,3).map(x=>'<span class="chip t'+x.lvl+'">'+ic(x.lvl===2?'clock':'cal',14)+esc(x.t)+'</span>').join('')+(al.length>3?'<span class="chip">ещё '+(al.length-3)+'</span>':''):'<span class="chip ok">'+ic('leaf',14)+'Всё в порядке, срочных дел нет</span>')+(D.s.activePlan&&D.plans.find(p=>p.id===D.s.activePlan&&p.status==='planned')?'<button class="chip t1" data-act="go" data-p="trips" style="margin-top:6px">'+ic('route',14)+'Завершите поездку: '+esc(D.plans.find(p=>p.id===D.s.activePlan).to)+'</button>':'')+'</div></div>';
   const ap=activePlanObj();
-  let h=stB+bakBanner()+tipBox()+(recOn()&&!ap?recBanner():'')+(ap?'<div class="card live" id="liveBox">'+liveHtml(ap)+'</div>':'<button class="gc hc" style="width:100%;margin-bottom:12px" data-act="driveOrBuild"><div class="lic" style="--c:#2f6fed">'+ic('gauge',20)+'</div><div><b>Режим в пути</b><div class="t">Следит за поездкой по геолокации: станция, заряд, отклонение от плана</div></div></button>')+'<div class="gar"><div class="gtop"><div><div class="gtitle">Моя машина</div>'
+  let h=stB+tipBox()+(recOn()&&!ap?recBanner():'')+(ap?'<div class="card live" id="liveBox">'+liveHtml(ap)+'</div>':'<button class="gc hc" style="width:100%;margin-bottom:12px" data-act="driveOrBuild"><div class="lic" style="--c:#2f6fed">'+ic('gauge',20)+'</div><div><b>Режим в пути</b><div class="t">Следит за поездкой по геолокации: станция, заряд, отклонение от плана</div></div></button>')+'<div class="gar"><div class="gtop"><div><div class="gtitle">Моя машина</div>'
    +'<div class="gpark" data-act="parkInfo">'+(park?'Припаркована · '+esc(park.name||'сохранённое место')+' ›':esc(D.s.name)+(D.s.plate?' · '+esc(D.s.plate):''))+'</div></div>'
    +'<div class="gbtns"><button class="ib2" data-act="themeCycle" title="Тема">'+ic(thIc,19)+'</button><button class="ib2" data-act="photo" title="Фото">'+ic('cam',19)+'</button></div></div>'
    +'<div class="gcar'+(D.s.photo?'':' sh')+'">'+img+'</div>'+homeStatHtml()+'<div class="gupd">'+(lastCh?'Последняя зарядка: '+dmy(lastCh.date).slice(0,5)+' · '+nf(lastCh.kwh,0)+' кВт·ч':'Добавьте первую зарядку')+'</div></div>';
@@ -751,7 +752,7 @@ function donutLeg(items,total){
 }
 function sheetExp(){openSheet('Новый расход','<div class="grid">'+sel('ecat','Категория',CATS,'Прочее')+fld('eamt','Сумма, '+D.s.cur,{mode:'decimal'})+fld('edate','Дата',{type:'date',v:todayS()})+fld('eodo','Пробег (необяз.)',{mode:'numeric'})+'</div><div style="margin-top:12px">'+fld('enote','Заметка')+'</div>','addExp')}
 
-const APP_VER='3.9 · 18.12.2026';
+const APP_VER='3.10 · 18.12.2026';
 const APP_NUM=APP_VER.split(' ')[0];;
 function pMore(){
   const s=D.s,groups=[
@@ -761,6 +762,7 @@ function pMore(){
   ];
   const th=s.theme||'auto';
   let h='<h1>Ещё</h1><div class="mprof"><div class="mpt"><div><div class="mpn">'+esc(s.name)+'</div><div class="mps">'+(s.plate?esc(s.plate)+' · ':'')+nf(curOdo(),0)+' км · батарея '+nf(s.batt,1)+' кВт·ч</div></div><div class="mpi">'+ic('bolt',24)+'</div></div><div class="mpg"><div><b>'+D.charges.length+'</b>зарядок</div><div><b>'+D.expenses.length+'</b>расходов</div><div><b>'+D.tasks.filter(t=>t.lastOdo!=null||t.lastDate).length+'</b>ТО отмечено</div></div></div>';
+  h+=bakBanner();
   groups.forEach((g,gi)=>{
     h+='<div class="sech"><span>'+g[0]+'</span></div><div class="card mlist" style="animation-delay:'+(gi*.05)+'s">'+g[1].map(i=>'<button class="mrow" data-act="go" data-p="'+i[0]+'"><div class="tic" style="--c:'+i[3]+';margin:0">'+ic(i[1],20)+'</div><div class="lim"><div class="lt">'+i[2]+'</div><div class="ls">'+i[4]+'</div></div><span class="chev">'+ic('chev',18)+'</span></button>').join('')+'</div>';
   });
@@ -3203,7 +3205,7 @@ function render(){
   const prevSeg=document.querySelectorAll?[...document.querySelectorAll('.seg')].map(sg=>[...sg.querySelectorAll('button')].findIndex(b=>b.classList.contains('on'))):[];
   $('app').innerHTML=(VIEWS[page]||pHome)();
   const act=SUB[page]?'more':page;
-  $('nav').innerHTML=TABS.map(t=>'<button class="'+(t[0]===act?'on':'')+'" data-act="go" data-p="'+t[0]+'">'+ic(t[1],22)+t[2]+'</button>').join('');
+  $('nav').innerHTML=TABS.map(t=>'<button class="'+(t[0]===act?'on':'')+'" data-act="go" data-p="'+t[0]+'">'+ic(t[1],22)+t[2]+(t[0]==='more'&&bakDue()?'<i class="nb"></i>':'')+'</button>').join('');
   $('fabw').innerHTML=FAB[page]&&page===act?'<button class="fab" data-act="'+FAB[page]+'">'+ic('plus',26)+'</button>':'';
   const kids=$('app').children;if(kids)for(let i=0;i<kids.length;i++)kids[i].style.animationDelay=(Math.min(i,8)*.035)+'s';
   animateCounts();syncSeg(prevSeg);try{geoSync()}catch(e){}
