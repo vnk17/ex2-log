@@ -328,6 +328,13 @@ body.nosc{overflow:hidden}
 .xb{position:absolute;top:8px;right:8px;z-index:3;width:26px;height:26px;border-radius:50%;border:0;background:var(--soft);color:var(--hint);font-size:18px;line-height:1;display:grid;place-items:center;padding:0 0 2px;cursor:pointer;-webkit-tap-highlight-color:transparent}
 .xb:active{transform:scale(.9);background:color-mix(in srgb,var(--red) 18%,var(--soft));color:var(--red)}
 .tx>.li .lr{padding-right:34px}
+.gstat{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:-16px 0 0;position:relative;z-index:2}
+.gst{background:var(--glass2,var(--soft));border:1px solid var(--gb,var(--line));-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-radius:16px;padding:9px 12px;cursor:pointer;min-width:0}
+.gst span{display:block;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--hint);line-height:1.25}
+.gst b{display:block;font-size:20px;font-weight:800;letter-spacing:-.02em;line-height:1.25;margin-top:3px}
+.gst b small{font-size:11.5px;font-weight:600;color:var(--hint);letter-spacing:0;margin-left:2px}
+.gst em{display:block;font-style:normal;font-size:12px;color:var(--hint);margin-top:1px;line-height:1.3}
+.gupd{margin-top:8px!important}
 </style></head><body>
 <div id="app"></div>
 <nav id="nav"></nav>
@@ -578,7 +585,7 @@ function pHome(){
   let h=stB+(recOn()&&!ap?recBanner():'')+(ap?'<div class="card live" id="liveBox">'+liveHtml(ap)+'</div>':'<button class="gc hc" style="width:100%;margin-bottom:12px" data-act="driveOrBuild"><div class="lic" style="--c:#2f6fed">'+ic('gauge',20)+'</div><div><b>Режим в пути</b><div class="t">Следит за поездкой по геолокации: станция, заряд, отклонение от плана</div></div></button>')+'<div class="gar"><div class="gtop"><div><div class="gtitle">Моя машина</div>'
    +'<div class="gpark" data-act="parkInfo">'+(park?'Припаркована · '+esc(park.name||'сохранённое место')+' ›':esc(D.s.name)+(D.s.plate?' · '+esc(D.s.plate):''))+'</div></div>'
    +'<div class="gbtns"><button class="ib2" data-act="themeCycle" title="Тема">'+ic(thIc,19)+'</button><button class="ib2" data-act="photo" title="Фото">'+ic('cam',19)+'</button></div></div>'
-   +'<div class="gcar'+(D.s.photo?'':' sh')+'">'+img+'</div><div class="gupd">'+(lastCh?'Последняя зарядка: '+dmy(lastCh.date).slice(0,5)+' · '+nf(lastCh.kwh,0)+' кВт·ч':'Добавьте первую зарядку')+'</div></div>';
+   +'<div class="gcar'+(D.s.photo?'':' sh')+'">'+img+'</div>'+homeStatHtml()+'<div class="gupd">'+(lastCh?'Последняя зарядка: '+dmy(lastCh.date).slice(0,5)+' · '+nf(lastCh.kwh,0)+' кВт·ч':'Добавьте первую зарядку')+'</div></div>';
   h+='<div class="qa">'+[['sheetCharge','bolt','Зарядка'],['sheetExp','wallet','Расход'],['mapGo','map','Маршрут'],['svcGo','wrench','ТО']].map((q,n)=>'<button class="qb" style="animation:pop .5s '+(.15+n*.06)+'s both" data-act="'+q[0]+'"><div class="c">'+ic(q[1],26)+'</div>'+q[2]+'</button>').join('')+'</div>';
   const pp=D.s.plan||{},hsoc=pp.soc||90,hres=pp.res||10,hcons=parseFloat(String(pp.cons).replace(',','.'))||11.9;
   h+='<div class="card socm">'+socMini(hsoc,rangeNums(hsoc,hcons,hres,pp.spd||90,parseFloat(pp.own)||0),pp.spd||90)+'</div>';
@@ -2553,7 +2560,7 @@ A.drive=()=>{
   const p=activePlanObj();if(!p){toast('Сначала постройте маршрут и нажмите «Поехали»');return}
   _dvTouched=false;recStart(p.id,p.soc0e||p.soc0);
   openSheet('В пути','<div class="drv"><div class="dvb" id="dvTop">Ждём геопозицию…</div><div class="dvrow"><div><span>Следующая станция</span><b id="dvNext">—</b></div><div><span>До финиша</span><b id="dvEnd">—</b></div></div>'
-   +'<div class="sochead" style="margin-top:12px"><span>Заряд сейчас (по приборке)</span><b id="dvSocV">—</b></div><input type="range" id="f_dvSoc" min="1" max="100" step="1" value="'+Math.round(p.soc0e||p.soc0)+'"><div class="small" id="dvDiff">Подвиньте ползунок, чтобы сравнить с планом.</div><div class="small" id="dvWarn" style="margin-top:6px"></div><div class="small" id="dvRec" style="margin-top:6px"></div></div><div class="small" style="margin-top:12px">Приложение следит за положением и записывает маршрут, пока открыто. Не блокируйте экран: система останавливает слежение. Запись попадёт в «Поездки».</div><div class="chips" style="margin-top:8px"><button class="btn sm sec" data-act="recStop">Остановить и сохранить запись</button></div>',null);
+   +'<div class="sochead" style="margin-top:12px"><span>Заряд сейчас (по приборке)</span><b id="dvSocV">—</b></div><input type="range" id="f_dvSoc" min="1" max="100" step="1" value="'+Math.round(p.soc0e||p.soc0)+'"><div class="small" id="dvDiff">Подвиньте ползунок, чтобы сравнить с планом.</div><div class="small" id="dvWarn" style="margin-top:6px"></div><div class="small" id="dvRec" style="margin-top:6px"></div></div><div class="small" style="margin-top:12px">Приложение следит за положением и записывает маршрут, пока открыто. Не блокируйте экран: система останавливает слежение. Запись попадёт в «Поездки».</div><div class="chips" style="margin-top:8px"><button class="btn sm sec" data-act="recStop">Остановить и сохранить запись</button><button class="btn sm dng" data-act="recCancel">Отменить запись без сохранения</button></div>',null);
   geoSync();if(!GEO.pos)geoGet(null,true);updDrive();updRec();
 };
 function updDrive(){
@@ -2705,7 +2712,7 @@ async function recStop(keep,how){
   const r=D.rec;if(!r||!r.on)return null;
   clearInterval(REC.tmr);recWakeOff();
   const pts=REC.pts.slice();D.rec=null;REC.pts=[];REC.dirty=false;
-  if(!keep||r.dist<.3||pts.length<3){idbSet('trk_'+r.id,null);save();geoSync();toast('Запись слишком короткая, не сохранена');return null}
+  if(!keep||r.dist<.3||pts.length<3){idbSet('trk_'+r.id,null);save();geoSync();if(how!=='cancel')toast('Запись слишком короткая, не сохранена');return null}
   await idbSet('trk_'+r.id,pts);
   const t1=pts[pts.length-1][2],plan=r.planId&&D.plans.find(x=>x.id===r.planId),d0=new Date(r.t0);
   const sc0=r.soc0!=null?r.soc0:null,sc1=r.soc1!=null?r.soc1:null,plS=plan&&plan.stops&&plan.stops.length;
@@ -2726,7 +2733,7 @@ async function recStop(keep,how){
 async function recWake(){try{if('wakeLock' in navigator&&!REC.wl){REC.wl=await navigator.wakeLock.request('screen');REC.wl.addEventListener('release',()=>{REC.wl=null})}}catch(e){}}
 function recWakeOff(){try{if(REC.wl)REC.wl.release()}catch(e){}REC.wl=null}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&recOn()){recWake();geoSync();updRec()}});
-const recBanner=()=>'<div class="card live" id="recBox"><div class="head" style="margin:0 0 6px"><div><div class="lt">Идёт запись маршрута</div><div class="ls" id="recTxt">…</div></div><span class="chip t1">REC</span></div><div class="chips"><button class="btn sm" data-act="driveOpen">Открыть</button><button class="btn sm sec" data-act="recStop">Остановить и сохранить</button></div></div>';
+const recBanner=()=>'<div class="card live" id="recBox"><div class="head" style="margin:0 0 6px"><div><div class="lt">Идёт запись маршрута</div><div class="ls" id="recTxt">…</div></div><span class="chip t1">REC</span></div><div class="chips"><button class="btn sm" data-act="driveOpen">Открыть</button><button class="btn sm sec" data-act="recStop">Остановить и сохранить</button><button class="btn sm dng" data-act="recCancel">Отменить</button></div></div>';
 A.recStop=()=>{
   const r=D.rec;if(!r||!r.on)return;
   const mins=(Date.now()-r.t0)/60000;
@@ -2741,13 +2748,14 @@ A.recStopGo=()=>{
   if(!isNaN(s1))r.soc1=s1;if(!isNaN(s0b))r.soc0=s0b;if(!isNaN(ch)&&ch>=0)r.chg=ch;if(!isNaN(g1))r.rg1=g1;if(!isNaN(g0b))r.rg0=g0b;
   closeSheet();recStop(true,'manual').then(t=>{if(t){A.go({p:'trips'});setTimeout(parkSheet,700)}});
 };
+A.recCancel=()=>{if(!recOn())return;if(!confirm('Отменить запись? Маршрут и парковка не сохранятся.'))return;recStop(false,'cancel').then(()=>{closeSheet();render();toast('Запись отменена, ничего не сохранено')})};
 A.recStopSkip=()=>{closeSheet();recStop(true,'manual').then(t=>{if(t){A.go({p:'trips'});setTimeout(parkSheet,700)}})};
 A.driveOpen=()=>{if(activePlanObj())A.drive();else A.driveFree()};
 A.driveFree=()=>{
   const def=Math.round((D.s.lastSoc&&D.s.lastSoc.v)||(D.s.plan&&D.s.plan.soc)||80);
   const rgDef=D.s.lastRg&&Date.now()-D.s.lastRg.ts<7*864e5?D.s.lastRg.v:'';
   recStart(null,def,rgDef===''?null:rgDef);
-  openSheet('В пути','<div class="drv"><div class="dvb" id="fdTop">Ждём геопозицию…</div><div class="dvrow"><div><span>Пройдено</span><b id="fdKm">0 км</b></div><div><span>Время</span><b id="fdTm">0 мин</b></div></div><div class="dvrow" style="margin-top:8px"><div><span>Скорость</span><b id="fdSp">—</b></div><div><span>Средняя</span><b id="fdAv">—</b></div></div></div><div style="margin-top:12px">'+'<div class="grid">'+fld('rs0','Заряд при выезде, %',{mode:'numeric',v:(D.rec&&D.rec.soc0!=null?D.rec.soc0:def)})+fld('rg0','Запас хода, км (приборка)',{mode:'numeric',v:(D.rec&&D.rec.rg0!=null?D.rec.rg0:rgDef),ph:'необязательно'})+'</div></div><div class="small" style="margin:12px 0">Маршрут записывается по геолокации, пока приложение открыто, и сохранится в «Поездках». Не закрывайте приложение и не блокируйте экран: система останавливает слежение.</div><div class="chips"><button class="btn" data-act="recStop">Остановить и сохранить</button></div>',null);
+  openSheet('В пути','<div class="drv"><div class="dvb" id="fdTop">Ждём геопозицию…</div><div class="dvrow"><div><span>Пройдено</span><b id="fdKm">0 км</b></div><div><span>Время</span><b id="fdTm">0 мин</b></div></div><div class="dvrow" style="margin-top:8px"><div><span>Скорость</span><b id="fdSp">—</b></div><div><span>Средняя</span><b id="fdAv">—</b></div></div></div><div style="margin-top:12px">'+'<div class="grid">'+fld('rs0','Заряд при выезде, %',{mode:'numeric',v:(D.rec&&D.rec.soc0!=null?D.rec.soc0:def)})+fld('rg0','Запас хода, км (приборка)',{mode:'numeric',v:(D.rec&&D.rec.rg0!=null?D.rec.rg0:rgDef),ph:'необязательно'})+'</div></div><div class="small" style="margin:12px 0">Маршрут записывается по геолокации, пока приложение открыто, и сохранится в «Поездках». Не закрывайте приложение и не блокируйте экран: система останавливает слежение.</div><div class="chips"><button class="btn" data-act="recStop">Остановить и сохранить</button><button class="btn sec" data-act="recCancel">Отменить без сохранения</button></div>',null);
   geoSync();if(!GEO.pos)geoGet(null,true);updRec();
 };
 A.tripOpen=d=>{
@@ -2880,6 +2888,18 @@ function tripEnergy(o){
   return null;
 }
 function rgStat(){let d=0,k=0,n=0;D.trips.forEach(t=>{if(t.rg0!=null&&t.rg1!=null&&t.rg0>t.rg1&&t.km>=1){d+=t.rg0-t.rg1;k+=t.km;n++}});return n?{r:d/k,n}:null}
+
+function homeStats(){
+  let kw=0,km=0,n=0;D.trips.forEach(t=>{const k=parseFloat(t.kwh);if(k>0&&t.km>=1){kw+=k;km+=t.km;n++}});
+  let soc=null,ts=null;if(D.s.lastSoc&&D.s.lastSoc.v!=null){soc=D.s.lastSoc.v;ts=D.s.lastSoc.ts}
+  else{const l=[...D.trips].filter(t=>t.soc1!=null).sort((a,b)=>(b.t1||0)-(a.t1||0))[0];if(l){soc=l.soc1;ts=l.t1||null}}
+  return{e:km>0?kw/km*100:null,n,km,soc,ts};
+}
+function homeStatHtml(){
+  const s=homeStats();
+  return '<div class="gstat"><div class="gst" data-act="go" data-p="trips"><span>Расход по поездкам</span>'+(s.e!=null?'<b>≈ '+nf(s.e,1)+'<small> кВт·ч/100 км</small></b><em>'+s.n+' '+(s.n%10===1&&s.n%100!==11?'поездка':(s.n%10>=2&&s.n%10<=4&&(s.n%100<10||s.n%100>=20)?'поездки':'поездок'))+' · '+nf(s.km,0)+' км</em>':'<b>—</b><em>запишите поездку с зарядом</em>')+'</div>'
+   +'<div class="gst" data-act="go" data-p="trips"><span>Заряд на конец поездки</span>'+(s.soc!=null?'<b>'+nf(s.soc,0)+'<small>%</small></b><em>'+(s.ts?rel(s.ts):'по последней поездке')+'</em>':'<b>—</b><em>введите при остановке записи</em>')+'</div></div>';
+}
 const _unused=0;
 
 /* ---------- shell ---------- */
