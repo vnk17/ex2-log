@@ -526,6 +526,53 @@ function pData(){
 }
 
 /* ---------- map & trip planner ---------- */
+
+function routeCands(){
+  const r=M.route;if(!r||!M.all)return[];
+  const k=r.dist/(r.cum[r.cum.length-1]||1),pts=[];let last=-9;
+  for(let i=0;i<r.coords.length;i++){if(r.cum[i]-last>=.4||i===r.coords.length-1){pts.push([r.coords[i][0],r.coords[i][1],r.cum[i]*k]);last=r.cum[i]}}
+  let a0=1e9,a1=-1e9,o0=1e9,o1=-1e9;pts.forEach(p=>{a0=Math.min(a0,p[0]);a1=Math.max(a1,p[0]);o0=Math.min(o0,p[1]);o1=Math.max(o1,p[1])});
+  const pad=.1,out=[],seen={};
+  M.all.forEach(s=>{
+    if(s.lat<a0-pad||s.lat>a1+pad||s.lon<o0-pad||s.lon>o1+pad)return;
+    const cx=Math.cos(s.lat*Math.PI/180);let best=1e9,bp=0;
+    for(let i=0;i<pts.length;i++){const p=pts[i],dy=(p[0]-s.lat)*111.2,dx=(p[1]-s.lon)*111.2*cx,d=dx*dx+dy*dy;if(d<best){best=d;bp=p[2]}}
+    const off=Math.sqrt(best);if(off>6)return;
+    const kw=parseFloat(String(s.pw).replace(',','.'))||0,key=s.lat.toFixed(3)+','+s.lon.toFixed(3),c={s,pos:bp,off,kw};
+    if(seen[key]){const o=seen[key];if((c.s.fast&&!o.s.fast)||c.kw>o.kw){o.s=c.s;o.kw=c.kw}return}
+    seen[key]=c;out.push(c);
+  });
+  return out.sort((a,b)=>a.pos-b.pos);
+}
+function planReal(o,cands,forced){
+  const e=o.cons*o.mult,kmPct=o.batt/e;
+  if(!(e>0)||!(o.chargeTo>o.reserve))return{error:'Проверьте параметры: «заряжать до» должно быть больше резерва'};
+  const res={dist:o.dist,e,energy:o.dist*e/100,stops:[],real:true,detour:0};
+  let pos=0,soc=o.soc0;
+  const rank=(c,t)=>(c.s.fast||c.kw>=40?1000:0)+(c.kw>=100?40:0)-c.off*6-Math.abs(c.pos-t)*.6;
+  for(let k=0;k<14;k++){
+    const reach=pos+(soc-o.reserve)*kmPct;
+    if(reach>=o.dist){res.arrive=soc-(o.dist-pos)/kmPct;return res}
+    const pool=cands.filter(c=>c.pos>pos+3&&c.pos<=reach),tgt=pos+.85*(reach-pos);
+    const win=pool.filter(c=>c.pos>=pos+.35*(reach-pos)),base=win.length?win:pool;
+    let pick=forced&&forced[k]?pool.find(c=>c.s===forced[k]):null;
+    if(!pick&&base.length)pick=base.slice().sort((a,b)=>rank(b,tgt)-rank(a,tgt))[0];
+    let stopPos,arr,st=null,off=0,kw=0;
+    if(pick){stopPos=pick.pos;st=pick.s;off=pick.off;kw=pick.kw}
+    else{stopPos=reach;if(stopPos<=pos+3)return{error:'На этом участке нет станций в радиусе 6 км от трассы. Увеличьте заряд на старте или резерв.'}}
+    arr=soc-(stopPos-pos)/kmPct;
+    const need=Math.min(o.chargeTo,o.reserve+(o.dist-stopPos)/kmPct),to=Math.max(need,Math.min(o.chargeTo,arr+10));
+    if(to<=arr+1)return{error:'Не удалось рассчитать зарядку: увеличьте «заряжать до»'};
+    const pw=kw>0?Math.min(o.power,kw):o.power,kwh=o.batt*(to-arr)/100;
+    const alts=pool.filter(c=>c.s!==st&&Math.abs(c.pos-stopPos)<=40).sort((a,b)=>rank(b,stopPos)-rank(a,stopPos)).slice(0,3);
+    res.stops.push({pos:stopPos,arrSoc:arr,to,kwh,min:pw>0?kwh/pw*60:0,s:st,off,kw:pw,alts});
+    res.detour+=off*2;pos=stopPos;soc=to;
+  }
+  return{error:'Слишком много остановок: проверьте параметры'};
+}
+const naviPts=()=>{const v=M.via.slice();const st=(M.res&&M.res.stops||[]).map(s=>({lat:s.s?s.s.lat:s.lat,lng:s.s?s.s.lon:s.lng}));return v.concat(st)};
+function naviUrl(){const q=['lat_from='+M.A.lat.toFixed(6),'lon_from='+M.A.lng.toFixed(6),'lat_to='+M.B.lat.toFixed(6),'lon_to='+M.B.lng.toFixed(6)];naviPts().forEach((p,i)=>{q.push('lat_via_'+i+'='+(+p.lat).toFixed(6),'lon_via_'+i+'='+(+p.lng).toFixed(6))});return'yandexnavi://build_route_on_map?'+q.join('&')}
+function ymapsUrl(){return'https://yandex.by/maps/?rtext='+[M.A].concat(naviPts(),[M.B]).map(p=>(+p.lat).toFixed(6)+','+(+p.lng).toFixed(6)).join('~')+'&rtt=auto'}
 function planTrip(o){
   const e=o.cons*o.mult,r0=o.batt*(o.soc0-o.reserve)/100/e*100,r1=o.batt*(o.chargeTo-o.reserve)/100/e*100;
   if(!(e>0)||!(o.chargeTo>o.reserve)||r1<=0)return{error:'Проверьте параметры: «заряжать до» должно быть больше резерва'};
@@ -547,7 +594,7 @@ function opOf(t){const s=[t.operator,t.brand,t.network,t.name].filter(Boolean).j
 const isFast=t=>!!(t['socket:ccs']||t['socket:chademo']||t['socket:gb_dc']||parseFloat(t['socket:ccs:output'])>=40||parseFloat(t['socket:gb_dc:output'])>=40);
 const tempFactor=t=>t<-10?1.45:t<0?1.3:t<10?1.15:t<20?1.05:t<=27?1:1.08;
 const ROAD={'Город':1,'Смешанный':1.1,'Трасса':1.25};
-const M={A:null,B:null,via:[],map:null,grp:null,stl:null,route:null,res:null,all:null,tab:'route',f:{op:'all',dc:false}};
+const M={forced:{},A:null,B:null,via:[],map:null,grp:null,stl:null,route:null,res:null,all:null,tab:'route',f:{op:'all',dc:false}};
 function hav(a,b){const R=6371,r=x=>x*Math.PI/180,dl=r(b[0]-a[0]),dn=r(b[1]-a[1]),h=Math.sin(dl/2)**2+Math.cos(r(a[0]))*Math.cos(r(b[0]))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))}
 function pointAt(route,km){
   const c=route.cum,tot=c[c.length-1],t=Math.max(0,Math.min(1,km/route.dist))*tot;
@@ -563,7 +610,7 @@ function pMap(){
   +'<div style="position:relative"><div id="map">Загрузка карты…</div>'+(D.s.mapStyle==='ya'&&(D.s.yaKey||'').trim()?'<div class="yal">Яндекс</div>':'')+'</div><div class="small" id="stHint" style="margin:-4px 4px 12px"></div>'
   +'<div class="seg" style="margin-bottom:12px">'+tabs.map(x=>'<button class="'+(M.tab===x[0]?'on':'')+'" data-act="mtab" data-v="'+x[0]+'">'+x[1]+'</button>').join('')+'</div>'
   +'<div class="mpane'+(M.tab==='route'?' on':'')+'" id="pane_route"><div class="card"><div class="small" style="margin-bottom:10px">Введите места в полях. Чтобы поставить точку на карте, нажмите на нужное место и удерживайте: появится выбор «Старт», «Финиш» или «Через». Одиночное нажатие на карту точек не добавляет. Нажмите на станцию, чтобы открыть её страницу.</div><div class="grid">'+fld('mFrom','Откуда',{ph:'Гродно',v:p.fromT||''})+fld('mTo','Куда',{ph:'Минск',v:p.toT||''})+'</div><div style="margin-top:10px">'+fld('mVia','Через (необязательно)',{ph:'Новогрудок',v:p.viaT||''})+'</div>'
-  +'<div class="chips" style="margin-top:12px"><button class="btn sm" data-act="mBuild">Построить</button><button class="btn sm sec" data-act="mLocate">'+ic('pin',15)+' Я здесь</button><button class="btn sm sec" data-act="mClear">Сбросить</button></div><div class="wx" id="mWx" style="margin-top:12px"></div></div></div>'
+  +'<div class="chips" style="margin-top:12px"><button class="btn sm" data-act="mBuild">Построить маршрут</button><button class="btn sm sec" data-act="mLocate">'+ic('pin',15)+' Я здесь</button><button class="btn sm sec" data-act="mClear">Сбросить</button></div><div class="chips" style="margin-top:12px"><button class="chip" data-act="mtab" data-v="params">Заряд на старте: '+(p.soc||90)+'% · изменить условия</button></div><div class="wx" id="mWx" style="margin-top:12px"></div></div></div>'
   +'<div class="mpane'+(M.tab==='params'?' on':'')+'" id="pane_params"><div class="card"><div class="grid">'+fld('mSoc','Заряд на старте, %',{mode:'numeric',v:p.soc||90})+fld('mRes','Резерв по прибытии, %',{mode:'numeric',v:p.res||10})+fld('mTop','Заряжать до, %',{mode:'numeric',v:p.top||80})+fld('mPow','Мощность зарядки, кВт',{mode:'numeric',v:p.pow||50})+fld('mCons','Расход в тёплую погоду, кВт·ч/100 км',{mode:'decimal',v:cons})
   +sel('mRoad','Тип дороги',['Город','Смешанный','Трасса'],p.road||'Смешанный')+fld('mTemp','Температура, °C',{mode:'decimal',v:p.temp!=null?p.temp:''})+'</div>'
   +'<label style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="f_mAuto"'+(p.auto===false?'':' checked')+' style="width:auto"> брать температуру из прогноза по маршруту</label>'
@@ -624,18 +671,20 @@ function openStation(s){
   b+=rows.length?'<div class="card" style="box-shadow:none;background:var(--soft);padding:6px 14px;margin:8px 0">'+rows.map(r=>'<div class="row" style="display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)"><span class="small">'+r[0]+'</span><b style="text-align:right">'+esc(r[1])+'</b></div>').join('')+'</div>':'<div class="small" style="margin:6px 0">Подробных данных об этой станции в OpenStreetMap нет.</div>';
   b+='<div class="chips" style="margin:10px 0 4px"><button class="btn sm" data-act="stTo" '+at+'>Маршрут сюда</button><button class="btn sm sec" data-act="stFav" data-name="'+esc(s.name)+'" data-fast="'+(s.fast?1:0)+'" data-op="'+esc(s.op)+'">В избранное</button><a class="btn sm sec" style="text-decoration:none" target="_blank" rel="noopener" href="https://yandex.by/maps/?pt='+s.lon+','+s.lat+'&z=17&l=map">Яндекс Карты</a></div>';
   b+='<h2 style="margin:16px 0 8px">Зарядка и оплата</h2><div class="chips">';
-  b+='<button class="btn sm sec" data-act="cp" data-t="'+esc(s.name+(s.addr?', '+s.addr:''))+'">Скопировать название</button>';
+  const nm=esc(s.name+(s.addr?', '+s.addr:''));
+  const ob=(u,l,pri)=>'<button class="btn sm'+(pri?'':' sec')+'" data-act="opApp" data-u="'+esc(u)+'" data-t="'+nm+'">'+l+'</button>';
   if(op){
-    if(s.op==='Malanka')b+='<a class="btn sm" style="text-decoration:none" target="_blank" rel="noopener" href="'+op.web+'">'+esc(op.webName)+'</a>';
-    if(isIOS()){if(op.webapp)b+='<a class="btn sm" style="text-decoration:none" target="_blank" rel="noopener" href="'+op.webapp+'">Открыть '+esc(op.app)+'</a>';if(op.ios)b+='<a class="btn sm sec" style="text-decoration:none" href="'+op.ios+'">App Store</a>'}
-    else b+='<a class="btn sm'+(s.op==='Malanka'?' sec':'')+'" style="text-decoration:none" href="'+andLaunch(op)+'">Приложение '+esc(op.app)+'</a>';
+    if(s.op==='Malanka')b+=ob(op.web,esc(op.webName),1);
+    if(isIOS()){if(op.webapp)b+=ob(op.webapp,'Открыть '+esc(op.app),1);if(op.ios)b+='<a class="btn sm sec" style="text-decoration:none" href="'+op.ios+'">App Store</a>'}
+    else b+=ob(andLaunch(op),'Открыть '+esc(op.app),s.op!=='Malanka');
     if(s.op!=='Malanka')b+='<a class="btn sm sec" style="text-decoration:none" target="_blank" rel="noopener" href="'+op.web+'">'+esc(op.webName)+'</a>';
   }else{
     b+='<a class="btn sm" style="text-decoration:none" target="_blank" rel="noopener" href="https://evcharge.by/operators">Приложения операторов</a>';
   }
+  b+='<button class="btn sm sec" data-act="cp" data-t="'+nm+'">Скопировать название</button>';
   b+='<a class="btn sm sec" style="text-decoration:none" target="_blank" rel="noopener" href="https://belcharge.by">Занятость: BelCharge</a>';
   if(s.web)b+='<a class="btn sm sec" style="text-decoration:none" target="_blank" rel="noopener" href="'+esc(/^https?:/.test(s.web)?s.web:'https://'+s.web)+'">Сайт станции</a>';
-  b+='</div><div class="small" style="margin-top:10px">Данные из OpenStreetMap, они могут быть неполными. Свободные порты и тарифы смотрите в приложении оператора.</div>';
+  b+='</div><div class="small" style="margin-top:10px">Данные из OpenStreetMap, они могут быть неполными. Кнопки приложений копируют название станции: вставьте его в поиск. Свободные порты и тарифы смотрите в приложении оператора.</div>';
   openSheet('Зарядная станция',b,null);
 }
 function drawStations(){
@@ -656,7 +705,7 @@ function mapDraw(fit){
   add(M.A,'A');add(M.B,'B');M.via.forEach((v,i)=>add(v,String(i+1)));
   if(D.s.park)add({lat:D.s.park.lat,lng:D.s.park.lng},'P','st');
   if(M.route){const ln=L.polyline(M.route.coords,{color:'#0ea58f',weight:6,opacity:.9}).addTo(M.grp);if(fit)M.map.fitBounds(ln.getBounds(),{padding:[30,30]})}
-  if(M.res&&M.res.stops&&M.route)M.res.stops.forEach((s,i)=>{const p=pointAt(M.route,s.pos);s.lat=p[0];s.lng=p[1];L.marker(p,{icon:mkIcon('⚡'+(i+1),'st')}).addTo(M.grp)});
+  if(M.res&&M.res.stops&&M.route)M.res.stops.forEach((s,i)=>{const p=s.s?[s.s.lat,s.s.lon]:pointAt(M.route,s.pos);s.lat=p[0];s.lng=p[1];const mk=L.marker(p,{icon:mkIcon('⚡'+(i+1),'st')}).addTo(M.grp);if(s.s)mk.on('click',()=>openStation(s.s))});
 }
 function mapTap(lat,lng){
   const p={lat,lng,name:'Точка на карте'};
@@ -680,10 +729,10 @@ async function mapRoute(){
     const j=await r.json();if(!j.routes||!j.routes.length)throw new Error('Маршрут не найден');
     const rt=j.routes[0],coords=rt.geometry.coordinates.map(c=>[c[1],c[0]]),cum=[0];
     for(let i=1;i<coords.length;i++)cum.push(cum[i-1]+hav(coords[i-1],coords[i]));
-    M.route={dist:rt.distance/1000,dur:rt.duration/60,coords,cum};M.res=null;
+    M.route={dist:rt.distance/1000,dur:rt.duration/60,coords,cum};M.res=null;M.forced={};
     mapDraw(true);
     const w=$('mWx');if(w)w.innerHTML='<div><b>'+nf(M.route.dist,0)+' км</b>маршрут</div><div><b>'+Math.floor(M.route.dur/60)+' ч '+p2(Math.round(M.route.dur%60))+' мин</b>без зарядок</div>';
-    await mapCalc(false,true);
+    await mapCalc(false,false);
   }catch(e){if(out)out.innerHTML='<div class="card"><span class="t2">'+esc(e.message||'Ошибка маршрута')+'</span></div>'}
 }
 async function routeWx(){
@@ -700,28 +749,29 @@ async function mapCalc(fit,quiet){
   if(auto){try{wxs=await routeWx();tmp=wxs.reduce((s,c)=>s+c.temperature_2m,0)/wxs.length;if($('f_mTemp'))$('f_mTemp').value=Math.round(tmp)}catch(e){}}
   const road=ROAD[g('mRoad')]||1,tf=isNaN(tmp)?1:tempFactor(tmp),mult=road*tf;
   D.s.plan={soc:soc0,res:reserve,top:chargeTo,pow:power,cons:g('mCons'),road:g('mRoad'),temp:isNaN(tmp)?'':Math.round(tmp),auto:!!auto,fromT:g('mFrom'),toT:g('mTo'),viaT:g('mVia')};save();
-  const r=planTrip({dist:M.route.dist,soc0,reserve,chargeTo,power,cons:base,mult,batt:D.s.batt});M.res=r;
+  if(!M.all){try{await loadStations()}catch(e){}}
+  const po={dist:M.route.dist,soc0,reserve,chargeTo,power,cons:base,mult,batt:D.s.batt},cands=M.all?routeCands():[];
+  let r=cands.length?planReal(po,cands,M.forced):planTrip(po);
+  if(r.error&&r.real&&!/нет станций/.test(r.error))r=planTrip(po);
+  M.res=r;
   if(r.error){if(el)el.innerHTML='<div class="card"><span class="t2">'+r.error+'</span></div>';return}
-  const price=avgPrice(),cost=price*r.energy,chMin=r.stops.reduce((s,x)=>s+x.min,0),tot=M.route.dur+chMin;
+  const price=avgPrice(),cost=price*r.energy,chMin=r.stops.reduce((s,x)=>s+x.min,0),tot=M.route.dur+chMin+(r.detour||0);
   const fmtT=m=>Math.floor(m/60)+' ч '+p2(Math.round(m%60))+' мин';
   let h='<div class="gcard"><div class="gb">'+r.stops.length+'<small>'+(r.stops.length===1?'зарядка':'зарядок')+' по пути</small></div><div class="gs">'+(r.stops.length?'Прибытие с зарядом ≈ '+nf(r.arrive,0)+'%':'Доедете без зарядки, прибытие с ≈ '+nf(r.arrive,0)+'%')+'</div><div class="gm"><div><b>'+nf(r.dist,0)+' км</b>расстояние</div><div><b>'+fmtT(M.route.dur)+'</b>в пути</div><div><b>'+fmtT(tot)+'</b>с зарядкой</div></div></div>';
   h+='<div class="stat3"><div><b>'+nf(r.energy,0)+'</b><span>кВт·ч на поездку</span></div><div><b>'+nf(r.e,1)+'</b><span>расход, кВт·ч/100 км</span></div><div><b>'+(price?nf(cost,1):'—')+'</b><span>'+D.s.cur+' (ваша цена)</span></div></div>';
   if(wxs){h+='<div class="card"><h2>Погода на маршруте</h2><div class="wx">'+['Старт','Середина','Финиш'].map((n,i)=>wxs[i]?'<div><b>'+Math.round(wxs[i].temperature_2m)+' °C</b>'+n+' · '+wxName(wxs[i].weather_code)+', ветер '+nf(wxs[i].wind_speed_10m,0)+' м/с</div>':'').join('')+'</div><div class="small" style="margin-top:8px">Коэффициент: температура ×'+tf+' · дорога ×'+road+' → расход '+nf(base,1)+' → '+nf(r.e,1)+' кВт·ч/100 км. Данные Open-Meteo.</div></div>'}
   else h+='<div class="small" style="margin:0 4px 12px">Прогноз погоды не получен, использован коэффициент по введённой температуре ('+(isNaN(tmp)?'не указана':Math.round(tmp)+' °C')+'): ×'+tf+', дорога ×'+road+'.</div>';
   if(r.stops.length){
-    h+='<div class="card stops"><h2>Остановки и станции рядом</h2>';
+    h+='<div class="card stops"><h2>Где остановиться</h2>';
     r.stops.forEach((s,i)=>{
-      const p=pointAt(M.route,s.pos);s.lat=p[0];s.lng=p[1];
-      h+=li('bolt','#f59e0b','Зарядка '+(i+1)+': ≈ '+nf(s.pos,0)+' км','приезд с '+nf(s.arrSoc,0)+'% · зарядить до '+nf(s.to,0)+'%',nf(s.kwh,0)+' кВт·ч','≈ '+Math.round(s.min)+' мин');
-      if(M.all){
-        let c=M.all.map(x=>({x,d:hav([s.lat,s.lng],[x.lat,x.lon])})).filter(o=>o.d<=25);
-        const fast=c.filter(o=>o.x.fast);if(fast.length)c=fast;
-        c.sort((a,b)=>a.d-b.d);
-        h+=c.slice(0,3).map(o=>li('plug',o.x.col,esc(o.x.name),esc(o.x.op)+' · '+nf(o.d,1)+' км от точки'+(o.x.soc?' · '+esc(o.x.soc):''),'','','mGo',o.x.lat+','+o.x.lon)).join('')||'<div class="small" style="padding:4px 2px 8px">Станций в радиусе 25 км не найдено в данных OpenStreetMap. Проверьте BelCharge.</div>';
-      }
+      const p=s.s?[s.s.lat,s.s.lon]:pointAt(M.route,s.pos);s.lat=p[0];s.lng=p[1];
+      const st=s.s;
+      h+=li('plug',st?st.col:'#f59e0b',st?esc(st.name):'Зарядка '+(i+1)+': станция не найдена, ≈ '+nf(s.pos,0)+' км',(st?esc(st.op)+' · '+(s.kw?nf(s.kw,0)+' кВт · ':'')+(st.fast?'быстрая · ':'')+'на '+nf(s.pos,0)+' км пути'+(s.off>.3?' · крюк ≈ '+nf(s.off*2,1)+' км':''):'проверьте BelCharge рядом с этим местом')+'<br>приезд с '+nf(s.arrSoc,0)+'% → до '+nf(s.to,0)+'%',nf(s.kwh,0)+' кВт·ч','≈ '+Math.round(s.min)+' мин',st?'stopOpen':'',st?String(i):'');
+      if(s.alts&&s.alts.length)h+='<div class="chips" style="margin:2px 0 10px">'+s.alts.map((c,k)=>'<button class="chip" data-act="stopSwap" data-i="'+i+'" data-k="'+k+'"><i style="background:'+c.s.col+'"></i>'+esc(c.s.name.slice(0,22))+' · '+nf(c.pos,0)+' км'+(c.kw?' · '+nf(c.kw,0)+' кВт':'')+'</button>').join('')+'</div>';
     });
-    h+='<div class="small" style="margin-top:8px">Станции взяты из OpenStreetMap, их список может быть неполным. Свободные порты и актуальные тарифы смотрите на <a href="https://belcharge.by" target="_blank" rel="noopener" style="color:var(--acc)">BelCharge.by</a> или в приложении оператора.</div></div>';
+    h+='<div class="small" style="margin-top:6px">Станции подобраны из OpenStreetMap на расстоянии до 6 км от трассы: быстрые зарядки в приоритете. Нажмите на станцию, чтобы открыть её страницу, или на кнопку ниже, чтобы заменить остановку. Список может быть неполным, свободные порты смотрите в BelCharge или приложении оператора.</div></div>';
   }
+  if(M.A&&M.B)h+='<div class="card"><h2>Поехали</h2><div class="chips"><button class="btn sm" data-act="navi">'+ic('route',15)+' Яндекс Навигатор</button><a class="btn sm sec" style="text-decoration:none" target="_blank" rel="noopener" href="'+ymapsUrl()+'">Яндекс Карты</a></div><div class="small" style="margin-top:8px">В навигатор передаются старт, финиш'+(M.via.length?', ваша точка «Через»':'')+(r.stops.length?' и '+r.stops.length+' '+(r.stops.length===1?'станция':'станции')+' зарядки':'')+'. Навигатор строит собственный маршрут через эти точки, он может немного отличаться от расчёта выше.</div></div>';
   if(el)el.innerHTML=h;
   mapDraw(fit);
   if(!quiet)A.mtab({v:'result'});
@@ -877,6 +927,10 @@ A.ptSet=d=>{
 A.cp=d=>{try{navigator.clipboard.writeText(d.t);toast('Скопировано: '+d.t)}catch(e){prompt('Скопируйте',d.t)}};
 A.stTo=d=>{closeSheet();M.B={lat:+d.lat,lng:+d.lng,name:d.name};if($('f_mTo'))$('f_mTo').value=d.name;if(M.map)M.map.closePopup();A.mtab({v:'route'});if(!M.A){alert('Укажите старт: «Я здесь» или введите «Откуда»');mapDraw(false);return}mapDraw(false);mapRoute()};
 A.stFav=d=>{D.stations.push({id:uid(),name:d.name,kind:d.fast==='1'?'DC':'AC',price:0,note:d.op});save();closeSheet();toast('Добавлено в «Станции»')};
+A.stopOpen=d=>{const s=M.res&&M.res.stops[+d.id];if(s&&s.s)openStation(s.s)};
+A.stopSwap=d=>{const s=M.res&&M.res.stops[+d.i];if(!s)return;const c=s.alts[+d.k];if(!c)return;M.forced[+d.i]=c.s;mapCalc(false,true)};
+A.navi=()=>{if(!M.A||!M.B)return;if(/Android|iPhone|iPad|iPod/i.test(navigator.userAgent||''))location.href=naviUrl();else{window.open(ymapsUrl(),'_blank');toast('Яндекс Навигатор работает на телефоне. Открыты Яндекс Карты.')}};
+A.opApp=d=>{try{navigator.clipboard.writeText(d.t)}catch(e){}toast('Название станции скопировано: вставьте его в поиск приложения');if(String(d.u).indexOf('intent:')===0)location.href=d.u;else window.open(d.u,'_blank')};
 A.mGo=d=>{const p=String(d.id).split(',').map(Number);if(M.map&&p.length===2){M.map.flyTo(p,14);window.scrollTo(0,0)}};
 A.mLocate=()=>{
   if(!navigator.geolocation){alert('Геолокация недоступна');return}
@@ -893,7 +947,7 @@ A.mBuild=async()=>{
     await mapRoute();
   }catch(e){alert(e.message||'Ошибка поиска')}
 };
-A.mClear=()=>{M.A=M.B=null;M.via=[];M.route=null;M.res=null;D.s.plan=Object.assign(D.s.plan||{},{fromT:'',toT:'',viaT:''});save();render()};
+A.mClear=()=>{M.A=M.B=null;M.via=[];M.forced={};M.route=null;M.res=null;D.s.plan=Object.assign(D.s.plan||{},{fromT:'',toT:'',viaT:''});save();render()};
 A.mCalc=()=>mapCalc(false,false);
 A.photo=()=>$('photoFile').click();
 A.photoDel=()=>{D.s.photo='';save();render()};
