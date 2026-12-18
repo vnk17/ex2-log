@@ -315,6 +315,19 @@ body.nosc{overflow:hidden}
 .stpb{flex:none;width:34px;display:grid;place-items:center}.stpb .stp{filter:drop-shadow(0 2px 2px rgba(15,23,42,.25))}
 .xhair{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;z-index:460;pointer-events:none;background:linear-gradient(#ef4444,#ef4444) center/2px 100% no-repeat,linear-gradient(#ef4444,#ef4444) center/100% 2px no-repeat;border:2px solid #ef4444;border-radius:50%;box-shadow:0 0 0 2px #fff,0 0 0 4px #0003}
 .fixbar{position:absolute;left:12px;right:12px;bottom:max(16px,env(safe-area-inset-bottom));z-index:470;background:var(--glass);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:1px solid var(--gb);box-shadow:var(--gsh);border-radius:20px;padding:14px}
+
+/* ===== v2.8 car shadows ===== */
+:root,:root[data-theme=light]{--gs1:rgba(15,23,42,.50);--gs2:rgba(15,23,42,.20);--gs3:rgba(15,23,42,.22);--glow:transparent}
+:root[data-theme=dark]{--gs1:rgba(0,0,0,.95);--gs2:rgba(0,0,0,.55);--gs3:rgba(0,0,0,.55);--glow:color-mix(in srgb,var(--acc2) 55%,transparent)}
+@media(prefers-color-scheme:dark){:root:not([data-theme]){--gs1:rgba(0,0,0,.95);--gs2:rgba(0,0,0,.55);--gs3:rgba(0,0,0,.55);--glow:color-mix(in srgb,var(--acc2) 55%,transparent)}}
+.gcar.sh img{position:relative;z-index:1;filter:var(--imgf,none) drop-shadow(0 7px 7px var(--gs3))}
+.gcar.sh:before,.gcar.sh:after{content:"";position:absolute;pointer-events:none;border-radius:50%;animation:carin .9s both}
+.gcar.sh:before{z-index:0;left:12%;width:80%;top:73%;height:17%;background:radial-gradient(50% 50% at 50% 50%,var(--gs2) 0,transparent 100%),radial-gradient(38% 30% at 50% 56%,var(--gs1) 0,transparent 100%),radial-gradient(10% 22% at 26% 62%,var(--gs1) 0,transparent 100%),radial-gradient(10% 22% at 76% 66%,var(--gs1) 0,transparent 100%);filter:blur(5px)}
+.gcar.sh:after{z-index:0;left:22%;width:60%;top:80%;height:12%;background:radial-gradient(50% 50% at 50% 50%,var(--glow) 0,transparent 100%);filter:blur(14px);opacity:.85}
+.tx{position:relative}
+.xb{position:absolute;top:8px;right:8px;z-index:3;width:26px;height:26px;border-radius:50%;border:0;background:var(--soft);color:var(--hint);font-size:18px;line-height:1;display:grid;place-items:center;padding:0 0 2px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.xb:active{transform:scale(.9);background:color-mix(in srgb,var(--red) 18%,var(--soft));color:var(--red)}
+.tx>.li .lr{padding-right:34px}
 </style></head><body>
 <div id="app"></div>
 <nav id="nav"></nav>
@@ -366,6 +379,7 @@ const def=()=>({s:{name:'Geely EX2',plate:'',cur:'BYN',odo0:0,odo:0,batt:39.4,pe
   {id:6,name:'Проверка герметичности тяговой батареи',km:140000,mo:0,lastOdo:null,lastDate:''},
   {id:7,name:'ТО-0 (первичный осмотр)',km:5000,mo:6,lastOdo:null,lastDate:''}]});
 function migrate(d){
+  if(d.s&&!d.s.consV){if(d.s.plan&&parseFloat(String(d.s.plan.cons).replace(',','.'))===13.5)d.s.plan.cons='11.9';d.s.learn={};d.s.consV=2}
   d.rec=d.rec||null;d.fixes=d.fixes||{};d.pwFix=d.pwFix||{};
   d.plans=d.plans||[];d.marks=d.marks||{};d.s.learn=d.s.learn||{};if(!d.s.conn)d.s.conn='CCS2';
   d.mySt=d.mySt||[];
@@ -564,9 +578,9 @@ function pHome(){
   let h=stB+(recOn()&&!ap?recBanner():'')+(ap?'<div class="card live" id="liveBox">'+liveHtml(ap)+'</div>':'<button class="gc hc" style="width:100%;margin-bottom:12px" data-act="driveOrBuild"><div class="lic" style="--c:#2f6fed">'+ic('gauge',20)+'</div><div><b>Режим в пути</b><div class="t">Следит за поездкой по геолокации: станция, заряд, отклонение от плана</div></div></button>')+'<div class="gar"><div class="gtop"><div><div class="gtitle">Моя машина</div>'
    +'<div class="gpark" data-act="parkInfo">'+(park?'Припаркована · '+esc(park.name||'сохранённое место')+' ›':esc(D.s.name)+(D.s.plate?' · '+esc(D.s.plate):''))+'</div></div>'
    +'<div class="gbtns"><button class="ib2" data-act="themeCycle" title="Тема">'+ic(thIc,19)+'</button><button class="ib2" data-act="photo" title="Фото">'+ic('cam',19)+'</button></div></div>'
-   +'<div class="gcar">'+img+'</div><div class="gupd">'+(lastCh?'Последняя зарядка: '+dmy(lastCh.date).slice(0,5)+' · '+nf(lastCh.kwh,0)+' кВт·ч':'Добавьте первую зарядку')+'</div></div>';
+   +'<div class="gcar'+(D.s.photo?'':' sh')+'">'+img+'</div><div class="gupd">'+(lastCh?'Последняя зарядка: '+dmy(lastCh.date).slice(0,5)+' · '+nf(lastCh.kwh,0)+' кВт·ч':'Добавьте первую зарядку')+'</div></div>';
   h+='<div class="qa">'+[['sheetCharge','bolt','Зарядка'],['sheetExp','wallet','Расход'],['mapGo','map','Маршрут'],['svcGo','wrench','ТО']].map((q,n)=>'<button class="qb" style="animation:pop .5s '+(.15+n*.06)+'s both" data-act="'+q[0]+'"><div class="c">'+ic(q[1],26)+'</div>'+q[2]+'</button>').join('')+'</div>';
-  const pp=D.s.plan||{},hsoc=pp.soc||90,hres=pp.res||10,hcons=parseFloat(String(pp.cons).replace(',','.'))||13.5;
+  const pp=D.s.plan||{},hsoc=pp.soc||90,hres=pp.res||10,hcons=parseFloat(String(pp.cons).replace(',','.'))||11.9;
   h+='<div class="card socm">'+socMini(hsoc,rangeNums(hsoc,hcons,hres,pp.spd||90,parseFloat(pp.own)||0),pp.spd||90)+'</div>';
   const last=sortedCh().filter(c=>c.op==='Дом'&&c.kwh>0).pop();
   h+='<div class="g2"><button class="gc" style="animation-delay:.2s" data-act="setOdo"><div><div class="t">Пробег</div><div class="v"><span data-count="'+cur+'" data-dec="0">'+nf(cur,0)+'</span><small>км</small></div></div><div class="t">'+(D.s.odo0>0?'за время владения '+nf(Math.max(0,cur-D.s.odo0),0)+' км':'нажмите, чтобы обновить')+'</div></button>'
@@ -732,7 +746,7 @@ function pTires(){
 function sheetTire(){openSheet('Новый комплект','<div class="grid">'+fld('tn','Название',{ph:'Зимние Nokian'})+sel('tk','Сезон',['Лето','Зима','Всесезон'],'Зима')+fld('ts','Размер',{ph:'215/55 R17'})+fld('td','Дата покупки',{type:'date'})+fld('tp','Цена комплекта',{mode:'decimal'})+fld('tpr','Давление, бар',{mode:'decimal'})+'</div><label style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="f_tex" checked style="width:auto"> добавить цену в расходы</label>','addTire')}
 function pTrips(){
   const pl=[...D.plans].sort((a,b)=>b.ts-a.ts).slice(0,12);
-  return head('Поездки','sheetTrip')+(recOn()?recBanner():'')+'<div class="chips" style="margin:0 0 10px"><label class="chip" for="gpxIn" style="cursor:pointer">Импорт GPX из трекера</label><input type="file" id="gpxIn" accept=".gpx,.xml,application/gpx+xml,text/xml" multiple style="display:none"></div>'+(pl.length?'<div class="sech"><span>План и факт</span><b>'+pl.length+'</b></div>'+pl.map(planCard).join('')+'<div class="sech"><span>Журнал</span></div>':'')+'<div class="card">'+([...D.trips].sort((a,b)=>b.date.localeCompare(a.date)).map(t=>li('route','#2f6fed',esc(t.route),dmy(t.date)+' · '+nf(t.km,0)+' км'+(t.temp!=null?' · '+t.temp+' °C':'')+(t.note?' · '+esc(t.note):''),t.kwh?nf(t.kwh/t.km*100)+' /100':(t.rec?fmtDur(t.dur):''),t.kwh?nf(t.kwh)+' кВт·ч':(t.rec&&t.avg?'ср. '+t.avg+' км/ч':''),t.rec?'tripOpen':'delTrip',t.id)).join('')||empty('Пока нет поездок'))+'</div><div class="small" style="text-align:center">Нажмите на поездку: записанные откроются с картой маршрута, остальные можно удалить</div>';
+  return head('Поездки','sheetTrip')+(recOn()?recBanner():'')+'<div class="chips" style="margin:0 0 10px"><label class="chip" for="gpxIn" style="cursor:pointer">Импорт GPX из трекера</label><input type="file" id="gpxIn" accept=".gpx,.xml,application/gpx+xml,text/xml" multiple style="display:none"></div>'+(pl.length?'<div class="sech"><span>План и факт</span><b>'+pl.length+'</b></div>'+pl.map(planCard).join('')+'<div class="sech"><span>Журнал</span></div>':'')+'<div class="card">'+([...D.trips].sort((a,b)=>b.date.localeCompare(a.date)).map(t=>'<div class="tx">'+li('route','#2f6fed',esc(t.route),dmy(t.date)+' · '+nf(t.km,0)+' км'+(t.temp!=null?' · '+t.temp+' °C':'')+(t.note?' · '+esc(t.note):''),t.kwh?nf(t.kwh/t.km*100)+' /100':(t.rec?fmtDur(t.dur):''),t.kwh?nf(t.kwh)+' кВт·ч':(t.rec&&t.avg?'ср. '+t.avg+' км/ч':''),t.rec?'tripOpen':'tripDel',t.id)+'<button class="xb" data-act="tripDel" data-id="'+t.id+'" aria-label="Удалить поездку">×</button></div>').join('')||empty('Пока нет поездок'))+'</div><div class="small" style="text-align:center">Нажмите на поездку: записанные откроются с картой маршрута, остальные можно удалить</div>';
 }
 function sheetTrip(){openSheet('Новая поездка','<div class="grid">'+fld('pd','Дата',{type:'date',v:todayS()})+fld('pr','Маршрут',{ph:'Гродно — Вильнюс'})+fld('pk','Расстояние, км',{mode:'numeric'})+fld('pe','Потрачено, кВт·ч',{mode:'decimal'})+fld('pt','Темп., °C',{mode:'decimal'})+'</div><div class="fld" style="margin-top:12px"><label>Заметки</label><textarea id="f_pn" rows="2"></textarea></div>','addTrip')}
 function pStations(){
@@ -760,6 +774,7 @@ function pData(){
    +'<h2 style="margin-top:16px">Тема</h2><div class="seg">'+[['auto','Авто'],['light','Светлая'],['dark','Тёмная']].map(x=>'<button class="'+((s.theme||'auto')===x[0]?'on':'')+'" data-act="theme" data-v="'+x[0]+'">'+x[1]+'</button>').join('')+'</div>'
    +'<h2 style="margin-top:16px">Карта</h2><div class="grid">'+sel('mstyle','Стиль карты',['OpenStreetMap','Светлая (CARTO)','Тёмная (CARTO)','Яндекс (нужен ключ)'],({osm:'OpenStreetMap',light:'Светлая (CARTO)',dark:'Тёмная (CARTO)',ya:'Яндекс (нужен ключ)'})[s.mapStyle||'osm'])+fld('yakey','Ключ Tiles API Яндекс Карт',{v:s.yaKey||'',ph:'вставьте ключ'})+fld('ocmkey','Ключ Open Charge Map (доп. станции)',{v:s.ocmKey||'',ph:'необязательно'})+'</div><h2 style="margin-top:16px">Разъём машины</h2><div class="grid">'+sel('sconn','Быстрая зарядка (DC)',['CCS2','GB/T'],s.conn||'CCS2')+sel('sadp','Переходник',['нет','есть (GB/T ↔ CCS2)'],s.adapter?'есть (GB/T ↔ CCS2)':'нет')+'</div><div class="small" style="margin-top:6px">Официальные EX2 в Беларуси продаются с Type 2 (AC) и CCS2 (DC) по данным дилеров; у машин из Китая может быть GB/T. Подбор остановок исключает станции, которые не подходят к вашему разъёму; станции без указанного разъёма остаются с пометкой.</div><div class="small" style="margin-top:6px">Нужен ключ именно продукта «Tiles API» из кабинета разработчика Яндекса (ключ MapKit SDK для мобильных приложений не подойдёт). Tiles API бесплатен при соблюдении условий. Ключ Open Charge Map бесплатный (openchargemap.org → профиль → My apps): с ним на карту добавляются станции, которых нет в OpenStreetMap.</div><div class="chips" style="margin-top:10px"><button class="chip" data-act="stRefresh">Обновить станции</button></div>'
    +'<div class="chips" style="margin-top:12px"><button class="chip" data-act="photo">'+ic('cam',15)+'Своё фото</button>'+(s.photo?'<button class="chip" data-act="photoDel">Вернуть фото по умолчанию</button>':'')+'</div></div>'
+   +'<div class="card"><h2>Парковка</h2><div class="small" style="margin-bottom:8px">Когда запись маршрута заканчивается (вручную или после 45 минут стоянки), приложение запоминает, где стоит машина: адрес, время и станцию рядом, если вы у неё.</div><div class="chips"><button class="chip'+(s.autoPark===false?'':' on')+'" data-act="autoParkTog">Запоминать парковку после поездки</button></div></div>'
    +'<div class="card"><h2>Импорт станций</h2><div class="small" style="margin-bottom:8px">Вставьте текст реестра станций (например, скопированную таблицу EVrace). Приложение разберёт операторов, разъёмы и мощность, найдёт координаты по адресам и добавит станции без статуса занятости. В приложение уже заложен список по Гродно ('+parseEvr(SEED_EVR).length+' станций).</div><div class="chips"><button class="chip" data-act="impSeed">Добавить станции Гродно</button><button class="chip" data-act="impText">Вставить свой список</button></div>'+(s.impFail&&s.impFail.length?'<div class="small" style="margin-top:8px">Адреса без координат ('+s.impFail.length+'): '+s.impFail.slice(0,12).map(esc).join('; ')+(s.impFail.length>12?'…':'')+'</div>':'')+'<div class="small" style="margin-top:8px">Добавлено импортом: '+(D.mySt||[]).filter(x=>x.imp).length+'.</div></div>'
    +'<div class="card"><h2>Синхронизация</h2><div class="small" style="margin-bottom:10px">Telegram, Safari и установленное приложение хранят данные отдельно. Внутри Telegram данные можно хранить в облаке Telegram и подтягивать на других устройствах с Telegram. Между Safari и установленным приложением используйте код.</div><div class="chips">'+(cloud()?'<button class="chip" data-act="syncPush">Отправить в облако Telegram</button><button class="chip" data-act="syncPull">Загрузить из облака</button><button class="chip'+(s.syncAuto===false?'':' on')+'" data-act="syncAuto">Автосинхронизация: '+(s.syncAuto===false?'выкл':'вкл')+'</button>':'')+'<button class="chip" data-act="codeCopy">Скопировать код</button><button class="chip" data-act="codeOpen">Вставить код</button></div><div class="small" style="margin-top:8px">'+(s.syncTs?'Последняя синхронизация: '+new Date(s.syncTs).toLocaleString('ru-RU'):'Синхронизации ещё не было')+(cloud()?'':'. Облако Telegram недоступно: приложение открыто вне Telegram.')+'</div></div>'
    +'<div class="card"><h2>Данные</h2><div class="chips"><button class="chip" data-act="csv">Зарядки CSV</button><button class="chip" data-act="bak">Резервная копия</button><button class="chip" data-act="imp">Импорт копии</button></div><div class="small" style="margin-top:10px">Данные лежат в браузере. Делайте резервную копию, особенно перед очисткой браузера.</div><button class="btn full dng" data-act="reset">Удалить все данные</button></div>';
@@ -854,9 +869,9 @@ const ACO=['socket:type2:output','socket:gb_ac:output','socket:type2_cable:outpu
 const outs=(t,ks)=>ks.map(k=>t[k]).filter(Boolean).join(';');
 const maxKw=v=>{const r=parsePwList(v);return r.length?Math.max.apply(null,r):0};
 const isFast=t=>DCK.some(k=>tfl(t,k))||maxKw(outs(t,DCO))>=40||(maxKw(t['charging_station:output'])>=40&&!tfl(t,'socket:type2'));
-const TT=[[-25,1.8],[-17,1.5],[-10,1.38],[-5,1.3],[0,1.25],[5,1.15],[10,1.08],[15,1.03],[20,1],[27,1],[35,1.1]];
-const tempFactor=t=>{if(t<=TT[0][0])return TT[0][1];for(let i=1;i<TT.length;i++)if(t<=TT[i][0]){const a=TT[i-1],b=TT[i];return a[1]+(b[1]-a[1])*(t-a[0])/(b[0]-a[0])}return 1.1};
-const SPD_TAB=[[30,10.8],[40,11],[50,11.5],[60,12.1],[70,12.8],[80,13.5],[90,14.3],[100,15.4],[110,16.7],[120,18.2],[130,20],[140,22]];
+const TT=[[-25,1.95],[-17,1.65],[-10,1.5],[-5,1.41],[0,1.33],[5,1.21],[10,1.11],[15,1.04],[20,1],[27,1],[35,1.08]];
+const tempFactor=t=>{if(t<=TT[0][0])return TT[0][1];for(let i=1;i<TT.length;i++)if(t<=TT[i][0]){const a=TT[i-1],b=TT[i];return a[1]+(b[1]-a[1])*(t-a[0])/(b[0]-a[0])}return 1.08};
+const SPD_TAB=[[30,9.6],[40,9.5],[50,9.7],[60,10.4],[70,11.1],[80,11.9],[90,12.7],[100,13.9],[110,15.4],[120,17.2],[130,19.2],[140,21.5]];
 const speedCons=v=>{v=Math.max(30,Math.min(140,+v||90));for(let i=1;i<SPD_TAB.length;i++)if(v<=SPD_TAB[i][0]){const a=SPD_TAB[i-1],b=SPD_TAB[i];return a[1]+(b[1]-a[1])*(v-a[0])/(b[0]-a[0])}return 22};
 const tempScale=(T,v)=>1+(tempFactor(T)-1)*Math.max(.8,1+((+v||90)-90)*.012);
 const toRad=x=>x*Math.PI/180;
@@ -889,7 +904,7 @@ function calibBase(){
 }
 function planNums(){
   const p=D.s.plan||{},t=totals(sortedCh()),v=(id,d)=>{const e=$('f_'+id),x=e?parseFloat(String(e.value).replace(',','.')):NaN;return isNaN(x)?d:x};
-  return{soc:v('mSoc',p.soc||90),res:v('mRes',p.res||10),cons:v('mCons',parseFloat(String(p.cons).replace(',','.'))||13.5),spd:v('mSpd',p.spd||90),own:v('mOwn',parseFloat(p.own)||0)};
+  return{soc:v('mSoc',p.soc||90),res:v('mRes',p.res||10),cons:v('mCons',parseFloat(String(p.cons).replace(',','.'))||11.9),spd:v('mSpd',p.spd||90),own:v('mOwn',parseFloat(p.own)||0)};
 }
 let _socT=null;
 function updRange(persist){
@@ -913,7 +928,7 @@ function socBlock(soc,rn,res){
   return '<div class="sochead"><span>Сколько в машине</span><b id="socV">'+soc+'%</b></div><input type="range" id="f_mSoc" min="5" max="100" step="1" value="'+soc+'"><div class="chips socch">'+[20,40,60,80,100].map(v=>'<button class="chip" data-act="socSet" data-v="'+v+'">'+v+'%</button>').join('')+'</div><div id="rngBox">'+rangeHtml(rn,soc,res)+'</div>';
 }
 function pMap(){
-  const p=D.s.plan||{},t=totals(sortedCh()),cons=p.cons||'13.5',f=M.f;
+  const p=D.s.plan||{},t=totals(sortedCh()),cons=p.cons||'11.9',f=M.f;
   const consN=parseFloat(String(cons).replace(',','.'))||15,soc=p.soc||90,res=p.res||10;
   const chips=[['all','Все','#0ea58f']].concat(OPS.map(o=>[o[0],o[0],o[1]]),[['Прочие','Прочие','#64748b']]);
   const tabs=[['route','Маршрут'],['params','Условия'],['result','Итог']];
@@ -937,7 +952,7 @@ function pMap(){
     +'<div class="small" style="margin-top:8px">Базовый расход — при +20 °C и 80 км/ч. Свой расход заменяет расчёт целиком. Мощность зарядки: до 70 кВт у EX2, на практике 48–67.</div>'
     +(()=>{const c=calibBase();return '<div class="chips" style="margin-top:10px"><button class="chip" data-act="calib">Откалибровать по моим зарядкам'+(c?' · '+nf(c.v,1):'')+'</button><button class="chip" data-act="go" data-p="data">Ёмкость батареи: '+nf(D.s.batt,1)+' кВт·ч</button></div>'})()+'</div></details></div>'
    +'<div class="chips" style="margin:12px 0"><button class="btn" id="parSaveBtn" data-act="parSave">Сохранить условия</button>'+(M.base?'<button class="btn sec" data-act="parSave" data-re="1">Сохранить и пересчитать</button>':'')+'</div>'
-   +'<details class="dt"><summary><span>Как это считается</span></summary><div class="dtb small">Расход = база × скорость × погода и ветер + рельеф, с поправкой по вашим завершённым поездкам. Скорость берётся из таблицы при +20 °C: ≈ 13,5 кВт·ч/100 км на 80 км/ч, 14,3 на 90, 15,4 на 100, 16,7 на 110, 18,2 на 120. Холод повышает расход: ×1,25 около 0 °C, ×1,38 при −10 °C. Ветер считается по направлению трассы. Время зарядки: после 80% мощность падает примерно втрое. Это приблизительная модель, а не данные завода. Показания запаса хода на приборке зимой завышены.</div></details></div>'
+   +'<details class="dt"><summary><span>Как это считается</span></summary><div class="dtb small">Расход = база × скорость × погода и ветер + рельеф, с поправкой по вашим завершённым поездкам. Скорость берётся из таблицы при +20 °C по бортовому компьютеру: ≈ 11,9 кВт·ч/100 км на 80 км/ч, 12,7 на 90, 13,9 на 100, 15,4 на 110, 17,2 на 120. Холод повышает расход: ×1,33 около 0 °C, ×1,5 при −10 °C, ×1,65 при −17 °C. Ветер считается по направлению трассы. Время зарядки: после 80% мощность падает примерно втрое. Это приблизительная модель по отчётам владельцев, а не данные завода: после нескольких своих поездок расчёт подстроится под вас.</div></details></div>'
   +'<div class="mpane'+(M.tab==='result'?' on':'')+'" id="pane_result"><div id="mapRes">'+(M.res?'':'<div class="card">'+empty('Постройте маршрут на вкладке «Маршрут»')+'</div>')+'</div></div>';
 }
 let _lfCss=false;
@@ -1389,7 +1404,7 @@ function planDone(id,o){
 function planCard(p){
   const d=p.done,ok=p.status==='done';
   const row=(l,a,b)=>'<div class="pvr"><span>'+l+'</span><b>'+a+'</b><b>'+(b==null?'—':b)+'</b></div>';
-  return '<div class="card"><div class="head" style="margin:0 0 8px"><div><div class="lt">'+esc(p.from)+' → '+esc(p.to)+'</div><div class="ls">'+dmy(p.date)+' · '+nf(p.dist,0)+' км · '+p.spd+' км/ч · '+esc(p.label)+'</div></div>'+(ok?'<span class="chip ok">завершена</span>':'<span class="chip t1">в плане</span>')+'</div>'
+  return '<div class="card tx"><button class="xb" data-act="planX" data-id="'+p.id+'" aria-label="Удалить поездку">×</button><div class="head" style="margin:0 0 8px;padding-right:30px"><div><div class="lt">'+esc(p.from)+' → '+esc(p.to)+'</div><div class="ls">'+dmy(p.date)+' · '+nf(p.dist,0)+' км · '+p.spd+' км/ч · '+esc(p.label)+'</div></div>'+(ok?'<span class="chip ok">завершена</span>':'<span class="chip t1">в плане</span>')+'</div>'
    +'<div class="pvr pvh"><span></span><b>План</b><b>Факт</b></div>'
    +row('Расход, кВт·ч/100',nf(p.predE,1),ok?nf(d.actE,1):null)+row('Финиш, %',nf(p.predArrive,0),ok?nf(d.socEnd,0):null)+row('Время, мин',nf(p.predTime,0),ok&&d.tmin?nf(d.tmin,0):null)+row('Зарядки, '+D.s.cur,nf(p.predCost,1),ok&&d.cost!=null?nf(d.cost,1):null)
    +(p.stops.length?'<div class="small" style="margin-top:8px">'+p.stops.map(s=>esc(s.name)+' ('+nf(s.pos,0)+' км)').join(' → ')+'</div>':'')
@@ -1399,8 +1414,9 @@ function planCard(p){
 A.planFinish=d=>{const p=D.plans.find(x=>String(x.id)===String(d.id));if(!p)return;ctx={planId:p.id};
   openSheet('Завершить поездку','<div class="small" style="margin-bottom:10px">'+esc(p.from)+' → '+esc(p.to)+', '+nf(p.dist,0)+' км. Введите фактические данные: приложение сравнит их с планом и подстроит расчёт.</div><div class="grid">'+fld('pfs','Заряд на финише, %',{mode:'numeric',ph:'по приборке'})+fld('pfc','Заряжено в пути, кВт·ч',{mode:'decimal',v:Math.round(p.stops.reduce((a,s)=>a+s.kwh,0)*10)/10})+fld('pft','Время в пути, мин',{mode:'numeric',v:recOn()?Math.round((Date.now()-D.rec.t0)/60000):'',ph:'необязательно'})+fld('pfm','Оплачено за зарядки, '+D.s.cur,{mode:'decimal',ph:'необязательно'})+'</div>','planSave')};
 A.planSave=()=>{const s=num('pfs'),c=num('pfc'),t=num('pft'),m=num('pfm');if(isNaN(s)||s<0||s>100){alert('Укажите заряд на финише, %');return}
-  const p=planDone(ctx.planId,{socEnd:s,chg:isNaN(c)?0:c,tmin:isNaN(t)?0:t,cost:isNaN(m)?null:m});if(recOn()){D.rec.planId=D.rec.planId||ctx.planId;recStop(true)}closeSheet();render();if(p)toast('Сохранено. Поправка расхода: ×'+nf(D.s.learn[p.bk].k,2))};
-A.planDel=d=>{D.plans=D.plans.filter(x=>String(x.id)!==String(d.id));save();closeSheet();render()};
+  const p=planDone(ctx.planId,{socEnd:s,chg:isNaN(c)?0:c,tmin:isNaN(t)?0:t,cost:isNaN(m)?null:m});if(recOn()){D.rec.planId=D.rec.planId||ctx.planId;recStop(true,'manual')}closeSheet();render();if(p)toast('Сохранено. Поправка расхода: ×'+nf(D.s.learn[p.bk].k,2))};
+A.planDel=d=>{D.plans=D.plans.filter(x=>String(x.id)!==String(d.id));if(String(D.s.activePlan)===String(d.id))D.s.activePlan=null;save();closeSheet();try{geoSync()}catch(e){}render()};
+A.planX=d=>{if(confirm('Удалить эту поездку из «План и факт»?'))A.planDel(d)};
 A.planOpen=d=>{A.go({p:'trips'})};
 
 
@@ -2685,7 +2701,7 @@ function updRec(){
   if($('fdTop'))$('fdTop').textContent=GEO.pos?(r.n>1?'Запись идёт':'Ждём движения…'):(GEO.err==='denied'?'Нет доступа к геопозиции':'Ждём геопозицию…');
 }
 function thin(pts,max){if(pts.length<=max)return pts.map(p=>[+p[0].toFixed(4),+p[1].toFixed(4)]);const o=[],k=(pts.length-1)/(max-1);for(let i=0;i<max;i++){const p=pts[Math.round(i*k)];o.push([+p[0].toFixed(4),+p[1].toFixed(4)])}return o}
-async function recStop(keep){
+async function recStop(keep,how){
   const r=D.rec;if(!r||!r.on)return null;
   clearInterval(REC.tmr);recWakeOff();
   const pts=REC.pts.slice();D.rec=null;REC.pts=[];REC.dirty=false;
@@ -2693,15 +2709,18 @@ async function recStop(keep){
   await idbSet('trk_'+r.id,pts);
   const t1=pts[pts.length-1][2],plan=r.planId&&D.plans.find(x=>x.id===r.planId),d0=new Date(r.t0);
   const t={id:r.id,date:fd(d0),route:plan?plan.from+' → '+plan.to:'Поездка '+p2(d0.getHours())+':'+p2(d0.getMinutes()),km:Math.round(r.dist*10)/10,kwh:'',temp:null,note:'запись GPS',rec:1,t0:r.t0,t1,dur:Math.round((t1-r.t0)/60000),mov:Math.round(r.mov/60),avg:r.mov>60?Math.round(r.dist/(r.mov/3600)):0,max:Math.round(r.max),poly:thin(pts,120),planId:r.planId||null};
-  D.trips.push(t);save();geoSync();render();
-  toast('Поездка записана: '+nf(t.km,1)+' км');
+  D.trips.push(t);save();geoSync();
+  if(D.s.autoPark!==false){const g=GEO.pos,lp=pts[pts.length-1];
+    if(how==='manual'&&g&&Date.now()-GEO.ts<120000&&(g.acc==null||g.acc<=100))setPark(g.lat,g.lng,{tripId:r.id});else setPark(lp[0],lp[1],{tripId:r.id})}
+  render();
+  toast('Поездка записана: '+nf(t.km,1)+' км'+(D.s.autoPark!==false?'. Парковка сохранена':''));
   return t;
 }
 async function recWake(){try{if('wakeLock' in navigator&&!REC.wl){REC.wl=await navigator.wakeLock.request('screen');REC.wl.addEventListener('release',()=>{REC.wl=null})}}catch(e){}}
 function recWakeOff(){try{if(REC.wl)REC.wl.release()}catch(e){}REC.wl=null}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&recOn()){recWake();geoSync();updRec()}});
 const recBanner=()=>'<div class="card live" id="recBox"><div class="head" style="margin:0 0 6px"><div><div class="lt">Идёт запись маршрута</div><div class="ls" id="recTxt">…</div></div><span class="chip t1">REC</span></div><div class="chips"><button class="btn sm" data-act="driveOpen">Открыть</button><button class="btn sm sec" data-act="recStop">Остановить и сохранить</button></div></div>';
-A.recStop=()=>{recStop(true).then(t=>{closeSheet();if(t)A.go({p:'trips'})})};
+A.recStop=()=>{recStop(true,'manual').then(t=>{closeSheet();if(t){A.go({p:'trips'});setTimeout(parkSheet,700)}})};
 A.driveOpen=()=>{if(activePlanObj())A.drive();else A.driveFree()};
 A.driveFree=()=>{
   recStart(null);
@@ -2761,6 +2780,31 @@ document.addEventListener('change',async e=>{
   el.value='';save();render();
   toast(ok?'Импортировано поездок: '+ok+(dup?', уже были: '+dup:'')+(fail?', не удалось: '+fail:''):(dup?'Эти поездки уже добавлены':'Не удалось прочитать GPX-файл (нужен трек с точками)'));
 });
+
+/* ---------- smart parking ---------- */
+let PARKST=null;
+function nearestSt(lat,lng,r){
+  let best=null,bd=r;(M.all||[]).forEach(s=>{if(Math.abs(s.lat-lat)>.002||Math.abs(s.lon-lng)>.004)return;const d=hav([lat,lng],[s.lat,s.lon]);if(d<bd){bd=d;best=s}});
+  return best;
+}
+async function revName(lat,lng){
+  try{const j=await(await fetch('https://nominatim.openstreetmap.org/reverse?format=json&zoom=18&accept-language=ru&lat='+lat+'&lon='+lng)).json();
+    const a=j.address||{};return [a.road,a.house_number].filter(Boolean).join(' ')||(j.display_name?j.display_name.split(',').slice(0,2).join(','):'')}catch(e){return ''}
+}
+async function setPark(lat,lng,extra){
+  const st=nearestSt(lat,lng,.07);PARKST=st||null;
+  const p=Object.assign({lat,lng,ts:Date.now(),name:st?'У станции: '+st.name:'',auto:true},extra||{});
+  D.s.park=p;save();if(page==='home')render();
+  if(!st){const n=await revName(lat,lng);if(n&&D.s.park===p){p.name=n;save();if(page==='home')render();const e=$('parkNm');if(e)e.textContent=n}}
+  return p;
+}
+function parkSheet(){
+  const p=D.s.park;if(!p||!p.auto)return;
+  openSheet('Машина припаркована','<div class="li" style="border:0"><div class="lic" style="--c:#2f6fed">'+ic('pin',20)+'</div><div class="lim"><div class="lt" id="parkNm">'+esc(p.name||'Определяем адрес…')+'</div><div class="ls">'+rel(p.ts)+' · '+p.lat.toFixed(5)+', '+p.lng.toFixed(5)+'</div></div></div><div class="small" style="margin:6px 0 12px">Место сохранено автоматически по окончании записи маршрута. Оно видно на главной и на карте.</div><div class="chips">'+(PARKST?'<button class="btn sm" data-act="parkCharge">Записать зарядку</button>':'')+'<button class="btn sm sec" data-act="parkMap">Показать на карте</button><button class="btn sm dng" data-act="parkDel">Это не здесь: забыть</button></div>',null);
+  if(!p.name)setTimeout(()=>{const e=$('parkNm');if(e&&D.s.park&&D.s.park.name)e.textContent=D.s.park.name},2500);
+}
+A.parkCharge=()=>{if(!PARKST)return;window._curSt=PARKST;A.stCharge()};
+A.autoParkTog=()=>{D.s.autoPark=D.s.autoPark===false;save();render();toast(D.s.autoPark===false?'Автоматическая парковка выключена':'Автоматическая парковка включена')};
 const _unused=0;
 
 /* ---------- shell ---------- */
