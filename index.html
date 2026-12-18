@@ -310,6 +310,11 @@ body.nosc{overflow:hidden}
 .cl{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;font-weight:800;font-size:13px;border:2px solid #fff;box-shadow:0 4px 12px #0004}
 .cl.f{box-shadow:0 0 0 4px #f59e0b55,0 4px 12px #0004}
 .rowtxt{font-size:14px;line-height:1.5;color:var(--tx)}
+.stp{display:block;filter:drop-shadow(0 3px 3px rgba(15,23,42,.35));transition:transform .15s}
+.stp-w{background:none;border:0}.stp-w:active .stp{transform:scale(.92)}
+.stpb{flex:none;width:34px;display:grid;place-items:center}.stpb .stp{filter:drop-shadow(0 2px 2px rgba(15,23,42,.25))}
+.xhair{position:absolute;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px;z-index:460;pointer-events:none;background:linear-gradient(#ef4444,#ef4444) center/2px 100% no-repeat,linear-gradient(#ef4444,#ef4444) center/100% 2px no-repeat;border:2px solid #ef4444;border-radius:50%;box-shadow:0 0 0 2px #fff,0 0 0 4px #0003}
+.fixbar{position:absolute;left:12px;right:12px;bottom:max(16px,env(safe-area-inset-bottom));z-index:470;background:var(--glass);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border:1px solid var(--gb);box-shadow:var(--gsh);border-radius:20px;padding:14px}
 </style></head><body>
 <div id="app"></div>
 <nav id="nav"></nav>
@@ -323,7 +328,7 @@ body.nosc{overflow:hidden}
 const KEY='ex2_v2',CARSRC='car.jpg';
 const CATS=['Страховка','Техосмотр','Дорожный налог','ТО и ремонт','Мойка','Парковка','Штрафы','Платные дороги','Шины','Прочее'];
 const CCOL={'Зарядка':'#0ea58f','Страховка':'#2f6fed','Техосмотр':'#8b5cf6','Дорожный налог':'#06b6d4','ТО и ремонт':'#f59e0b','Мойка':'#38bdf8','Парковка':'#64748b','Штрафы':'#ef4444','Платные дороги':'#ec4899','Шины':'#84cc16','Прочее':'#94a3b8'};
-const SUB={tires:1,trips:1,stations:1,calc:1,docs:1,apps:1,data:1};
+const SUB={tires:1,trips:1,stations:1,allst:1,calc:1,docs:1,apps:1,data:1};
 const IC={
 home:'<path d="M3 11l9-8 9 8v9a2 2 0 0 1-2 2h-4v-7H9v7H5a2 2 0 0 1-2-2z"/>',
 bolt:'<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>',
@@ -361,6 +366,7 @@ const def=()=>({s:{name:'Geely EX2',plate:'',cur:'BYN',odo0:0,odo:0,batt:39.4,pe
   {id:6,name:'Проверка герметичности тяговой батареи',km:140000,mo:0,lastOdo:null,lastDate:''},
   {id:7,name:'ТО-0 (первичный осмотр)',km:5000,mo:6,lastOdo:null,lastDate:''}]});
 function migrate(d){
+  d.fixes=d.fixes||{};d.pwFix=d.pwFix||{};
   d.plans=d.plans||[];d.marks=d.marks||{};d.s.learn=d.s.learn||{};if(!d.s.conn)d.s.conn='CCS2';
   d.mySt=d.mySt||[];
   if(d.s.planV!==2){if(d.s.plan)delete d.s.plan.cons;d.s.planV=2}
@@ -555,7 +561,7 @@ function pHome(){
   const park=D.s.park,lastCh=sortedCh().filter(c=>c.kwh>0).pop();
   const stB='<div class="stbar"><div class="stw" id="wxBox"><div class="wxic">'+ic('cloud',24)+'</div><div class="wxm"><div class="wxt"><b id="wxTemp">'+(W.t!=null?Math.round(W.t)+'°':'—')+'</b><span id="wxDesc">'+(W.t!=null?wxName(W.code):'Погода у машины')+'</span></div><div class="small" id="wxSub">'+(W.t!=null?'Гродно · ветер '+nf(W.wind,0)+' м/с':'загрузка прогноза…')+'</div></div></div><div class="chips stc">'+(al.length?al.slice(0,3).map(x=>'<span class="chip t'+x.lvl+'">'+ic(x.lvl===2?'clock':'cal',14)+esc(x.t)+'</span>').join('')+(al.length>3?'<span class="chip">ещё '+(al.length-3)+'</span>':''):'<span class="chip ok">'+ic('leaf',14)+'Всё в порядке, срочных дел нет</span>')+(D.s.activePlan&&D.plans.find(p=>p.id===D.s.activePlan&&p.status==='planned')?'<button class="chip t1" data-act="go" data-p="trips" style="margin-top:6px">'+ic('route',14)+'Завершите поездку: '+esc(D.plans.find(p=>p.id===D.s.activePlan).to)+'</button>':'')+'</div></div>';
   const ap=activePlanObj();
-  let h=stB+(ap?'<div class="card live" id="liveBox">'+liveHtml(ap)+'</div>':'')+'<div class="gar"><div class="gtop"><div><div class="gtitle">Моя машина</div>'
+  let h=stB+(ap?'<div class="card live" id="liveBox">'+liveHtml(ap)+'</div>':'<button class="gc hc" style="width:100%;margin-bottom:12px" data-act="driveOrBuild"><div class="lic" style="--c:#2f6fed">'+ic('gauge',20)+'</div><div><b>Режим в пути</b><div class="t">Следит за поездкой по геолокации: станция, заряд, отклонение от плана</div></div></button>')+'<div class="gar"><div class="gtop"><div><div class="gtitle">Моя машина</div>'
    +'<div class="gpark" data-act="parkInfo">'+(park?'Припаркована · '+esc(park.name||'сохранённое место')+' ›':esc(D.s.name)+(D.s.plate?' · '+esc(D.s.plate):''))+'</div></div>'
    +'<div class="gbtns"><button class="ib2" data-act="themeCycle" title="Тема">'+ic(thIc,19)+'</button><button class="ib2" data-act="photo" title="Фото">'+ic('cam',19)+'</button></div></div>'
    +'<div class="gcar">'+img+'</div><div class="gupd">'+(lastCh?'Последняя зарядка: '+dmy(lastCh.date).slice(0,5)+' · '+nf(lastCh.kwh,0)+' кВт·ч':'Добавьте первую зарядку')+'</div></div>';
@@ -700,10 +706,10 @@ function donutLeg(items,total){
 }
 function sheetExp(){openSheet('Новый расход','<div class="grid">'+sel('ecat','Категория',CATS,'Прочее')+fld('eamt','Сумма, '+D.s.cur,{mode:'decimal'})+fld('edate','Дата',{type:'date',v:todayS()})+fld('eodo','Пробег (необяз.)',{mode:'numeric'})+'</div><div style="margin-top:12px">'+fld('enote','Заметка')+'</div>','addExp')}
 
-const APP_VER='2.1 · 18.12.2026';
+const APP_VER='2.5 · 18.12.2026';
 function pMore(){
   const s=D.s,groups=[
-    ['Поездки и зарядка',[['map','map','Карта и маршрут','#0ea58f','Станции, варианты поездки, тарифы'],['stations','pin','Избранное и станции','#10b981','Любимые станции и ваши зарядки на них'],['trips','route','Поездки','#2f6fed','Журнал маршрутов'],['calc','calc','Калькуляторы','#8b5cf6','Запас хода, сравнение с бензином']]],
+    ['Поездки и зарядка',[['map','map','Карта и маршрут','#0ea58f','Станции, варианты поездки, тарифы'],['allst','plug','Все станции','#10b981','Найденные и ваши, поиск, экспорт'],['stations','pin','Избранное','#f59e0b','Любимые станции и ваши зарядки'],['trips','route','Поездки','#2f6fed','Журнал маршрутов'],['calc','calc','Калькуляторы','#8b5cf6','Запас хода, сравнение с бензином']]],
     ['Автомобиль',[['tires','tire','Шины','#f59e0b','Комплекты и пробег'],['docs','doc','Документы','#06b6d4','VIN, телефоны, страховка'],['apps','phone','Приложения ГУ','#ec4899','Заметки по госуслугам']]],
     ['Приложение',[['data','gear','Настройки','#64748b','Машина, карта, станции, данные']]]
   ];
@@ -761,7 +767,7 @@ function pData(){
 
 /* ---------- map & trip planner ---------- */
 
-const markKey=s=>s.lat!=null?s.lat.toFixed(4)+','+s.lon.toFixed(4):s.name;
+const markKey=s=>sid(s);
 function markOf(s){const a=(D.marks||{})[markKey(s)];return a&&a.length?a[a.length-1]:null}
 function stCompat(s){
   const c=D.s.conn||'CCS2',t=String(s.soc||'');
@@ -841,7 +847,13 @@ function planTrip(o){
 }
 const OPS=[['Malanka','#e11d48',/malanka|маланка|белоруснефть/i],['BatteryFly','#f59e0b',/batteryfly|battery fly/i],['Evika','#8b5cf6',/evika|белтелеком/i],['charge&go','#06b6d4',/charge\s*&?\s*go/i],['forEVo','#10b981',/forevo|а-100|a-100/i],['Zaryadka','#f97316',/zaryadka|zaradka/i]];
 function opOf(t){const s=[t.operator,t.brand,t.network,t.name].filter(Boolean).join(' ');for(const o of OPS)if(o[2].test(s))return[o[0],o[1]];return['Прочие','#64748b']}
-const isFast=t=>!!(t['socket:ccs']||t['socket:chademo']||t['socket:gb_dc']||parseFloat(t['socket:ccs:output'])>=40||parseFloat(t['socket:gb_dc:output'])>=40);
+const tfl=(t,k)=>t[k]&&t[k]!=='0'&&t[k]!=='no';
+const DCK=['socket:ccs','socket:type2_combo','socket:chademo','socket:gb_dc','socket:nacs'];
+const DCO=['socket:ccs:output','socket:type2_combo:output','socket:chademo:output','socket:gb_dc:output','socket:nacs:output'];
+const ACO=['socket:type2:output','socket:gb_ac:output','socket:type2_cable:output','socket:schuko:output'];
+const outs=(t,ks)=>ks.map(k=>t[k]).filter(Boolean).join(';');
+const maxKw=v=>{const r=parsePwList(v);return r.length?Math.max.apply(null,r):0};
+const isFast=t=>DCK.some(k=>tfl(t,k))||maxKw(outs(t,DCO))>=40||(maxKw(t['charging_station:output'])>=40&&!tfl(t,'socket:type2'));
 const TT=[[-25,1.8],[-17,1.5],[-10,1.38],[-5,1.3],[0,1.25],[5,1.15],[10,1.08],[15,1.03],[20,1],[27,1],[35,1.1]];
 const tempFactor=t=>{if(t<=TT[0][0])return TT[0][1];for(let i=1;i<TT.length;i++)if(t<=TT[i][0]){const a=TT[i-1],b=TT[i];return a[1]+(b[1]-a[1])*(t-a[0])/(b[0]-a[0])}return 1.1};
 const SPD_TAB=[[30,10.8],[40,11],[50,11.5],[60,12.1],[70,12.8],[80,13.5],[90,14.3],[100,15.4],[110,16.7],[120,18.2],[130,20],[140,22]];
@@ -924,6 +936,7 @@ function pMap(){
     +'<details class="dt"><summary><span>Настроить вручную</span><b>для опытных</b></summary><div class="dtb"><div class="grid">'+fld('mCons','Базовый расход, кВт·ч/100 км',{mode:'decimal',v:cons})+fld('mOwn','Свой расход вместо авто',{mode:'decimal',v:p.own||'',ph:'авто'})+fld('mPow','Макс. мощность зарядки, кВт',{mode:'numeric',v:p.pow||60})+fld('mTemp','Температура без прогноза, °C',{mode:'decimal',v:p.temp!=null?p.temp:''})+'</div>'
     +'<div class="small" style="margin-top:8px">Базовый расход — при +20 °C и 80 км/ч. Свой расход заменяет расчёт целиком. Мощность зарядки: до 70 кВт у EX2, на практике 48–67.</div>'
     +(()=>{const c=calibBase();return '<div class="chips" style="margin-top:10px"><button class="chip" data-act="calib">Откалибровать по моим зарядкам'+(c?' · '+nf(c.v,1):'')+'</button><button class="chip" data-act="go" data-p="data">Ёмкость батареи: '+nf(D.s.batt,1)+' кВт·ч</button></div>'})()+'</div></details></div>'
+   +'<div class="chips" style="margin:12px 0"><button class="btn" id="parSaveBtn" data-act="parSave">Сохранить условия</button>'+(M.base?'<button class="btn sec" data-act="parSave" data-re="1">Сохранить и пересчитать</button>':'')+'</div>'
    +'<details class="dt"><summary><span>Как это считается</span></summary><div class="dtb small">Расход = база × скорость × погода и ветер + рельеф, с поправкой по вашим завершённым поездкам. Скорость берётся из таблицы при +20 °C: ≈ 13,5 кВт·ч/100 км на 80 км/ч, 14,3 на 90, 15,4 на 100, 16,7 на 110, 18,2 на 120. Холод повышает расход: ×1,25 около 0 °C, ×1,38 при −10 °C. Ветер считается по направлению трассы. Время зарядки: после 80% мощность падает примерно втрое. Это приблизительная модель, а не данные завода. Показания запаса хода на приборке зимой завышены.</div></details></div>'
   +'<div class="mpane'+(M.tab==='result'?' on':'')+'" id="pane_result"><div id="mapRes">'+(M.res?'':'<div class="card">'+empty('Постройте маршрут на вкладке «Маршрут»')+'</div>')+'</div></div>';
 }
@@ -962,19 +975,20 @@ function mapInit(){
     mapDraw(!M.route);drawStations();loadStations();
     if(GEO.pos)onGeo();else geoGet(p=>{if(p&&M.map&&!M.view){M.map.setView([p.lat,p.lng],11)}});
     if(M.focus&&D.s.park){M.map.setView([D.s.park.lat,D.s.park.lng],16);M.focus=false}
+    if(M.fixAfter){const fs=M.fixAfter;M.fixAfter=null;setTimeout(()=>startFix(fs),300)}
   }).catch(()=>{const el=$('map');if(el)el.textContent='Карта недоступна без интернета'});
 }
 window.addEventListener('resize',()=>{if(M.map)M.map.invalidateSize()});
 window.addEventListener('orientationchange',()=>setTimeout(()=>{if(M.map)M.map.invalidateSize()},300));
 const compact=e=>{const t=e.tags||{},o=opOf(t),lat=e.lat!=null?e.lat:e.center&&e.center.lat,lon=e.lon!=null?e.lon:e.center&&e.center.lon;
   return{lat,lon,name:t.name||t.operator||t.brand||'Зарядная станция',op:o[0],col:o[1],fast:isFast(t),cap:t.capacity||'',
-   oh:t.opening_hours||'',web:t.website||t['contact:website']||'',ph:t.phone||t['contact:phone']||'',addr:[t['addr:street'],t['addr:housenumber'],t['addr:city']].filter(Boolean).join(', '),fee:t.fee||'',soc:[t['socket:ccs']&&'CCS',t['socket:chademo']&&'CHAdeMO',t['socket:type2']&&'Type 2',t['socket:gb_dc']&&'GB/T'].filter(Boolean).join(', '),pw:t['socket:ccs:output']||t['socket:gb_dc:output']||t['charging_station:output']||''}};
+   oh:t.opening_hours||'',web:t.website||t['contact:website']||'',ph:t.phone||t['contact:phone']||'',addr:[t['addr:street'],t['addr:housenumber'],t['addr:city']].filter(Boolean).join(', '),fee:t.fee||'',soc:[(tfl(t,'socket:ccs')||tfl(t,'socket:type2_combo'))&&'CCS',tfl(t,'socket:chademo')&&'CHAdeMO',tfl(t,'socket:type2')&&'Type 2',tfl(t,'socket:gb_dc')&&'GB/T',tfl(t,'socket:gb_ac')&&'GB/T AC'].filter(Boolean).join(', '),pwd:outs(t,DCO),pwa:outs(t,ACO),pwc:t['charging_station:output']||t.maxpower||'',pw:outs(t,DCO)||t['charging_station:output']||outs(t,ACO)||''}};
 const OVP=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://maps.mail.ru/osm/tools/overpass/api/interpreter','https://overpass.private.coffee/api/interpreter','https://overpass.openstreetmap.fr/api/interpreter'];
 async function ocmLoad(key){
   const r=await fetch('https://api.openchargemap.io/v3/poi/?output=json&countrycode=BY&maxresults=6000&compact=false&verbose=false&key='+encodeURIComponent(key));
   const j=await r.json();if(!Array.isArray(j))throw new Error('OCM');
   return j.map(p=>{const a=p.AddressInfo||{},cs=p.Connections||[],kw=Math.max(0,...cs.map(c=>+c.PowerKW||0)),opn=(p.OperatorInfo&&p.OperatorInfo.Title)||'',o=opOf({operator:opn,name:a.Title});
-    return{lat:a.Latitude,lon:a.Longitude,name:a.Title||opn||'Зарядная станция',op:o[0],col:o[1],fast:kw>=40,cap:String(p.NumberOfPoints||''),oh:'',web:'',ph:'',addr:[a.AddressLine1,a.Town].filter(Boolean).join(', '),fee:'',soc:'',pw:kw?String(kw):''}}).filter(s=>s.lat!=null&&s.lon!=null);
+    return{lat:a.Latitude,lon:a.Longitude,name:a.Title||opn||'Зарядная станция',op:o[0],col:o[1],fast:kw>=40,cap:String(p.NumberOfPoints||''),oh:'',web:'',ph:'',addr:[a.AddressLine1,a.Town].filter(Boolean).join(', '),fee:'',soc:'',pw:kw?String(kw):'',src:'ocm'}}).filter(s=>s.lat!=null&&s.lon!=null);
 }
 function mergeSt(base,extra){
   const g={},k=s=>Math.round(s.lat*500)+'_'+Math.round(s.lon*500);
@@ -984,10 +998,49 @@ function mergeSt(base,extra){
     if(!dup){base.push(s);add++}});
   return add;
 }
+function sid(s){if(s.sid)return s.sid;if(s.ikey)return s.ikey;if(!s.k0){s.k0=(+s.lat).toFixed(4)+','+(+s.lon).toFixed(4);s.o0=[s.lat,s.lon]}return s.k0}
+function posTxt(s){return({fix:'уточнено вами',osm:'точное, по данным OpenStreetMap',street:'только улица, примерно',addr:'по адресу, примерно',mine:'по вашей отметке',osm0:'по данным OpenStreetMap'})[s.pos]||''}
+
+const PW_DEF={dc:{Malanka:50,BatteryFly:80,forEVo:80,Zaryadka:120,Evika:40,'charge&go':50,def:50},ac:{Malanka:22,Evika:44,BatteryFly:22,def:22}};
+function parsePwList(v){const out=[];String(v==null?'':v).split(/[;\/]/).forEach(p=>{const m=p.trim().match(/^(\d+(?:[.,]\d+)?)\s*(mw|мвт|kw|квт|w|вт)?/i);if(!m)return;let n=parseFloat(m[1].replace(',','.'));const u=(m[2]||'').toLowerCase();if(u==='mw'||u==='мвт')n*=1000;else if(u==='w'||u==='вт')n/=1000;else if(!u&&n>=1000)n/=1000;if(n>0)out.push(n)});return out}
+function normPw(s){
+  if(s.imp||s.mine){if(!s.pwq)s.pwq=s.imp?'reg':'user';return}
+  const fx=(D.pwFix||{})[sid(s)];
+  if(fx){s.pw=String(fx);s.pwq='user';return}
+  if(s.pwRaw==null)s.pwRaw=s.pw||'';
+  const src=s.fast?(s.pwd!=null?s.pwd+';'+(s.pwc||''):s.pwRaw):(s.pwa!=null?s.pwa+';'+(s.pwc||''):s.pwRaw);
+  const v=parsePwList(src),m=v.length?Math.max.apply(null,v):0,ok=s.fast?(m>=20&&m<=1500):(m>=1&&m<=44);
+  if(ok){s.pw=String(Math.round(m*10)/10);s.pwq=s.src==='ocm'?'ocm':'osm'}
+  else{const t=PW_DEF[s.fast?'dc':'ac'];s.pw=String(t[s.op]||t.def);s.pwq='est'}
+}
+function pwTxt(s){
+  const raw=String(s.pwRaw||'').slice(0,24),k=s.pw+' кВт';
+  if(s.pwq==='est')return '≈'+k+' — примерно, типично для станции этой сети'+(raw?' (в OSM указано «'+raw+'», это выглядит неверно)':', в OSM мощность не указана');
+  return k+({osm:' · по данным OpenStreetMap',ocm:' · по данным OpenChargeMap',reg:' · по реестру станций',user:' · указано вами'})[s.pwq];
+}
+A.pwFix=()=>{const s=window._curSt;if(!s)return;openSheet('Мощность станции','<div class="small" style="margin-bottom:10px"><b>'+esc(s.name)+'</b><br>Сейчас: '+esc(pwTxt(s))+'</div>'+fld('pwfix','Мощность станции, кВт',{mode:'decimal',v:s.pwq==='user'?s.pw:'',ph:'например, 120'})+'<div class="small" style="margin-top:8px">Это мощность станции, а не гарантия для машины: EX2 принимает до ~70 кВт, и при двух машинах мощность делится.</div>','pwSave','Сохранить')};
+A.pwSave=()=>{const s=window._curSt,v=num('pwfix');if(!s)return;if(bad(v)||v<1||v>1500){alert('Введите мощность в кВт, например 50 или 120');return}
+  if(s.mine){const m=(D.mySt||[]).find(x=>x===s||sid(x)===sid(s));if(m){m.pw=String(v);m.pwq='user'}}else{D.pwFix=D.pwFix||{};D.pwFix[sid(s)]=v}
+  save();setAll(M.osm||[]);drawStations();closeSheet();setTimeout(()=>openStation(s),150);toast('Мощность сохранена')};
 function setAll(list){
-  const my=D.mySt||[],imp=my.filter(s=>s.imp);
-  const base=imp.length?list.filter(s=>!imp.some(m=>Math.abs(m.lat-s.lat)<.0008&&Math.abs(m.lon-s.lon)<.0014&&hav([m.lat,m.lon],[s.lat,s.lon])<.07)):list;
-  M.all=base.concat(my);
+  M.osm=list;
+  const my=D.mySt||[],fx=D.fixes||{};
+  list.forEach(s=>{sid(s);if(s.o0&&!fx[s.k0]){s.lat=s.o0[0];s.lon=s.o0[1]}normPw(s)});
+  const used=new Set();
+  my.forEach(m=>{
+    if(m.lat0==null){m.lat0=m.lat;m.lon0=m.lon}normPw(m);
+    if(m.fix){m.lat=m.fix[0];m.lon=m.fix[1];m.pos='fix';return}
+    if(!m.imp){m.pos='mine';return}
+    let bi=-1,bs=1e9;
+    for(let i=0;i<list.length;i++){const s=list[i];if(used.has(i))continue;if(Math.abs(s.o0?s.o0[0]-m.lat0:s.lat-m.lat0)>.003||Math.abs((s.o0?s.o0[1]:s.lon)-m.lon0)>.0055)continue;
+      const d=hav([m.lat0,m.lon0],s.o0||[s.lat,s.lon]);if(d>.2)continue;const sc=d-(s.op===m.op?.08:0)-(!!s.fast===!!m.fast?.03:0);if(sc<bs){bs=sc;bi=i}}
+    if(bi>=0){used.add(bi);const o=list[bi];m.lat=o.o0?o.o0[0]:o.lat;m.lon=o.o0?o.o0[1]:o.lon;m.pos='osm'}
+    else{m.lat=m.lat0;m.lon=m.lon0;m.pos=m.approx?'street':'addr'}
+  });
+  const base=list.filter((s,i)=>!used.has(i));
+  base.forEach(s=>{const f=fx[sid(s)];if(f){s.lat=f[0];s.lon=f[1];s.pos='fix'}else s.pos='osm0'});
+  const fin=base.filter(s=>!my.some(m=>m.imp&&Math.abs(m.lat-s.lat)<.0004&&Math.abs(m.lon-s.lon)<.0007&&hav([m.lat,m.lon],[s.lat,s.lon])<.04));
+  M.all=fin.concat(my);
 }
 const idbOpen=()=>new Promise((ok,no)=>{const r=indexedDB.open('ex2db',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 async function idbGet(k){try{const d=await idbOpen();return await new Promise((ok,no)=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)})}catch(e){return null}}
@@ -1012,20 +1065,20 @@ async function fetchStations(){
   const res=await Promise.all(tiles.map((b,k)=>ovpTile(b,k,errs)));
   M.stErr=errs.slice(0,4).join('; ');
   const ok=res.filter(Boolean);
-  if(!ok.length){if(okey){try{const ex=await ocmLoad(okey);if(ex.length){await idbSet('st3',{ts:Date.now(),list:ex,info:'Open Charge Map: '+ex.length,ocm:true});return{list:ex,info:'Open Charge Map: '+ex.length}}}catch(e){}}return null}
+  if(!ok.length){if(okey){try{const ex=await ocmLoad(okey);if(ex.length){await idbSet('st4',{ts:Date.now(),list:ex,info:'Open Charge Map: '+ex.length,ocm:true});return{list:ex,info:'Open Charge Map: '+ex.length}}}catch(e){}}return null}
   const seen={},list=[];
   ok.forEach(arr=>arr.forEach(e=>{const s=compact(e);if(s.lat==null)return;const key=s.lat.toFixed(5)+','+s.lon.toFixed(5)+s.name;if(seen[key])return;seen[key]=1;list.push(s)}));
   const partial=ok.length<tiles.length;
   let info='OpenStreetMap: '+list.length+(partial?' (часть регионов не загрузилась)':'');
   if(okey){try{const ex=await ocmLoad(okey),n=mergeSt(list,ex);info+=' + Open Charge Map: '+n}catch(e){info+=' (Open Charge Map не ответил, проверьте ключ)'}}
-  if(!partial)await idbSet('st3',{ts:Date.now(),list,info,ocm:!!okey});
+  if(!partial)await idbSet('st4',{ts:Date.now(),list,info,ocm:!!okey});
   return{list,info};
 }
 async function loadStations(force){
   const okey=(D.s.ocmKey||'').trim();
   if(M.all&&!force){drawStations();return}
   if(!force){
-    const c=await idbGet('st3');
+    const c=await idbGet('st4');
     if(c&&Array.isArray(c.list)&&c.list.length){
       setAll(c.list);M.stInfo=c.info||'';drawStations();
       if(Date.now()-c.ts>6048e5||!!c.ocm!==!!okey)fetchStations().then(x=>{if(x){setAll(x.list);M.stInfo=x.info;drawStations()}});
@@ -1067,16 +1120,16 @@ const OPAPP={
 };
 const andLaunch=o=>'intent:#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;package='+o.pkg+';S.browser_fallback_url='+encodeURIComponent(o.play)+';end';
 const isIOS=()=>/iPhone|iPad|iPod/i.test(navigator.userAgent||'');
-function favFind(s){return D.stations.find(f=>f.lat!=null&&s.lat!=null&&Math.abs(f.lat-s.lat)<1e-4&&Math.abs(f.lon-s.lon)<1e-4)||D.stations.find(f=>f.lat==null&&f.name===s.name)}
+function favFind(s){const k=sid(s);return D.stations.find(f=>f.sid&&f.sid===k)||D.stations.find(f=>f.lat!=null&&s.lat!=null&&Math.abs(f.lat-s.lat)<1e-4&&Math.abs(f.lon-s.lon)<1e-4)||D.stations.find(f=>f.lat==null&&f.name===s.name)}
 function sessionsFor(s,f){const nm=String(s.name||'').toLowerCase();return sortedCh().filter(c=>c.kwh>0&&((f&&c.stId===f.id)||(c.place&&c.place.toLowerCase()===nm)))}
 function openStation(s){
   window._curSt=s;
   const op=OPAPP[s.op],hasXY=s.lat!=null&&s.lon!=null,f=favFind(s),ses=sessionsFor(s,f),at=hasXY?'data-lat="'+s.lat+'" data-lng="'+s.lon+'" data-name="'+esc(s.name)+'"':'';
-  let b='<div class="li" style="border:0;padding-top:0"><div class="lic" style="--c:'+s.col+'">'+ic('plug',20)+'</div><div class="lim"><div class="lt">'+esc(s.name)+'</div><div class="ls" style="color:'+s.col+'">'+esc(s.op)+(s.fast?' · быстрая зарядка':' · обычная зарядка')+'</div></div></div>';
+  let b='<div class="li" style="border:0;padding-top:0"><div class="stpb">'+stSvg(s,false,!!f,.85)+'</div><div class="lim"><div class="lt">'+esc(s.name)+'</div><div class="ls" style="color:'+s.col+'">'+esc(s.op)+(s.fast?' · быстрая зарядка':' · обычная зарядка')+'</div></div></div>';
   if(s.mine)b+='<div class="chips" style="margin:2px 0 8px"><span class="chip ok">Добавлена вами</span><button class="chip" data-act="stDel" data-lat="'+s.lat+'" data-lng="'+s.lon+'">Удалить</button></div>';
-  const rows=[['Для вашей машины',compatTxt(s)],['Разъёмы',s.soc],['Мощность',s.pw],['Цена, ориентир',tariffText(s)],['Количество мест',s.cap],['Адрес',s.addr],['Часы работы',s.oh],['Оплата',s.fee==='yes'?'платная':s.fee==='no'?'бесплатная':''],['Телефон',s.ph]].filter(r=>r[1]);
+  const rows=[['Для вашей машины',compatTxt(s)],['Положение на карте',posTxt(s)],['Разъёмы',s.soc],['Мощность',pwTxt(s)],['Цена, ориентир',tariffText(s)],['Количество мест',s.cap],['Адрес',s.addr],['Часы работы',s.oh],['Оплата',s.fee==='yes'?'платная':s.fee==='no'?'бесплатная':''],['Телефон',s.ph]].filter(r=>r[1]);
   b+=rows.length?'<div class="card" style="box-shadow:none;background:var(--soft);padding:6px 14px;margin:8px 0">'+rows.map(r=>'<div class="row" style="display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)"><span class="small">'+r[0]+'</span><b style="text-align:right">'+esc(r[1])+'</b></div>').join('')+'</div>':'<div class="small" style="margin:6px 0">Подробных данных об этой станции нет.</div>';
-  b+='<div class="chips" style="margin:10px 0 4px">'+(hasXY?'<button class="btn sm" data-act="stTo" '+at+'>Маршрут сюда</button>':'')+'<button class="btn sm'+(hasXY?' sec':'')+'" data-act="stCharge">+ Зарядка здесь</button>'+(f?'<button class="btn sm sec" data-act="favDel" data-id="'+f.id+'">★ В избранном · убрать</button>':'<button class="btn sm sec" data-act="stFav">☆ В избранное</button>')+(hasXY?'<a class="btn sm sec" style="text-decoration:none" target="_blank" rel="noopener" href="https://yandex.by/maps/?pt='+s.lon+','+s.lat+'&z=17&l=map">Яндекс Карты</a>':'')+'</div>';
+  b+='<div class="chips" style="margin:10px 0 4px">'+(hasXY?'<button class="btn sm" data-act="stTo" '+at+'>Маршрут сюда</button>':'')+'<button class="btn sm'+(hasXY?' sec':'')+'" data-act="stCharge">+ Зарядка здесь</button>'+(f?'<button class="btn sm sec" data-act="favDel" data-id="'+f.id+'">★ В избранном · убрать</button>':'<button class="btn sm sec" data-act="stFav">☆ В избранное</button>')+(hasXY?'<button class="btn sm sec" data-act="posFix">Уточнить положение</button>':'')+'<button class="btn sm sec" data-act="pwFix">Указать мощность</button>'+(hasXY?'<a class="btn sm sec" style="text-decoration:none" target="_blank" rel="noopener" href="https://yandex.by/maps/?pt='+s.lon+','+s.lat+'&z=17&l=map">Яндекс Карты</a>':'')+'</div>';
   if(ses.length){
     const kwh=ses.reduce((a,c)=>a+c.kwh,0),cost=ses.reduce((a,c)=>a+c.kwh*c.price,0);
     b+='<h2 style="margin:16px 0 8px">Ваши зарядки здесь</h2><div class="stat3"><div><b>'+ses.length+'</b><span>сессий</span></div><div><b>'+nf(kwh,0)+'</b><span>кВт·ч</span></div><div><b>'+nf(cost,1)+'</b><span>'+D.s.cur+' · '+nf(cost/kwh,3)+'/кВт·ч</span></div></div>'+ses.slice(-6).reverse().map(c=>li('bolt',c.kind==='DC'?'#f59e0b':'#0ea58f',nf(c.kwh,1)+' кВт·ч · '+c.kind,dmy(c.date).slice(0,5)+' · '+nf(c.odo,0)+' км'+(typeof c.temp==='number'?' · '+c.temp+' °C':''),money(c.kwh*c.price),nf(c.price,3)+' /кВт·ч')).join('');
@@ -1100,19 +1153,29 @@ function openStation(s){
   b+='</div><div class="small" style="margin-top:10px">Кнопки приложений и «Занятость» копируют название станции: вставьте его в поиск. Живую занятость портов показывают BelCharge и EVrace, а в нашем приложении её пока нет.</div>';
   openSheet('Зарядная станция',b,null);
 }
+
+function stSvg(s,bad,fav,sc){
+  const c=s.col||'#64748b',w=Math.round(36*sc),h=Math.round(46*sc),id='g'+Math.random().toString(36).slice(2,7);
+  const glyph=s.fast
+    ?'<path d="M19.6 7.6L11.8 18.6h5.4l-1.1 8 8-11.2h-5.5z" fill="'+c+'"/>'
+    :'<path d="M14.4 9v5M21.6 9v5" stroke="'+c+'" stroke-width="2.2" stroke-linecap="round"/><path d="M12 14h12v2.6a6 6 0 0 1-12 0z" fill="'+c+'"/><path d="M18 22.6V27" stroke="'+c+'" stroke-width="2.2" stroke-linecap="round"/>';
+  const badge=bad?'<circle cx="29" cy="7" r="6.4" fill="#ef4444" stroke="#fff" stroke-width="1.8"/><path d="M26.4 4.4l5.2 5.2M31.6 4.4l-5.2 5.2" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>':(fav?'<circle cx="29" cy="7" r="6.4" fill="#f59e0b" stroke="#fff" stroke-width="1.8"/><path d="M29 3.2l1.2 2.5 2.7.4-2 1.9.5 2.7-2.4-1.3-2.4 1.3.5-2.7-2-1.9 2.7-.4z" fill="#fff"/>':'');
+  return '<svg class="stp" width="'+w+'" height="'+h+'" viewBox="0 0 36 46" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="'+id+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+c+'"/><stop offset="1" stop-color="'+c+'" stop-opacity=".78"/></linearGradient></defs><path d="M18 1.2C9.3 1.2 2.2 8.2 2.2 16.8c0 11.4 14 26.8 14.8 27.7a1.5 1.5 0 0 0 2 0c.8-.9 14.8-16.3 14.8-27.7C33.8 8.2 26.7 1.2 18 1.2z" fill="url(#'+id+')" stroke="#fff" stroke-width="2"/><circle cx="18" cy="17" r="10.2" fill="#fff"/>'+glyph+badge+(s.fast?'<circle cx="18" cy="17" r="12.6" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1"/>':'')+'</svg>';
+}
+function stIcon(s,bad,fav){const sc=s.fast?1:.82,w=Math.round(36*sc),h=Math.round(46*sc);return L.divIcon({className:'stp-w',html:stSvg(s,bad,fav,sc),iconSize:[w,h],iconAnchor:[w/2,h-1]})}
 function drawStations(){
   if(!M.map||!M.stl||!M.all)return;M.stl.clearLayers();
   const f=M.f,z=M.map.getZoom(),bd=M.map.getBounds().pad(.3),vis=[];let total=0;
   M.all.forEach(s=>{if(f.op!=='all'&&s.op!==f.op)return;if(f.dc&&!s.fast)return;if(f.conn&&stCompat(s)<0)return;total++;if(bd.contains([s.lat,s.lon]))vis.push(s)});
-  const single=s=>{const mkk=markOf(s),bad=mkk&&mkk.ok===false&&Date.now()-mkk.ts<45*864e5,m=L.circleMarker([s.lat,s.lon],{radius:s.fast?9:7,color:bad?'#ef4444':'#fff',weight:bad?3:2,fillColor:s.col,fillOpacity:.95,bubblingMouseEvents:false});m.on('click',()=>openStation(s));m.addTo(M.stl)};
-  if(z<=10&&vis.length>40){
-    const cells={};vis.forEach(s=>{const p=M.map.project([s.lat,s.lon],z),k=Math.floor(p.x/70)+','+Math.floor(p.y/70);(cells[k]=cells[k]||[]).push(s)});
+  const single=s=>{const mkk=markOf(s),bad=!!(mkk&&mkk.ok===false&&Date.now()-mkk.ts<45*864e5),k=L.marker([s.lat,s.lon],{icon:stIcon(s,bad,!!favFind(s)),riseOnHover:true,zIndexOffset:s.fast?200:0,keyboard:false});k.on('click',()=>openStation(s));k.addTo(M.stl)};
+  if((z<=10&&vis.length>40)||vis.length>260){
+    const cells={};vis.forEach(s=>{const p=M.map.project([s.lat,s.lon],z),k=Math.floor(p.x/64)+','+Math.floor(p.y/64);(cells[k]=cells[k]||[]).push(s)});
     Object.values(cells).forEach(a=>{
       if(a.length===1){single(a[0]);return}
       const la=a.reduce((x,s)=>x+s.lat,0)/a.length,lo=a.reduce((x,s)=>x+s.lon,0)/a.length,fast=a.filter(s=>s.fast).length;
       L.marker([la,lo],{icon:L.divIcon({className:'',html:'<div class="cl'+(fast?' f':'')+'">'+a.length+'</div>',iconSize:[34,34],iconAnchor:[17,17]})}).on('click',()=>M.map.setView([la,lo],Math.min(14,z+2))).addTo(M.stl);
     });
-  }else vis.slice(0,1500).forEach(single);
+  }else vis.slice(0,400).forEach(single);
   stHint('Станций в списке: '+total+(M.stInfo?' ('+M.stInfo+')':'')+'. Нажмите на станцию, чтобы открыть её страницу; цвет — оператор, крупные точки — быстрые зарядки. Список неполный: статус и недостающие станции смотрите в BelCharge.');
 }
 const mkIcon=(txt,cls)=>L.divIcon({className:'',html:'<div class="mk '+(cls||'')+'">'+txt+'</div>',iconSize:[30,30],iconAnchor:[15,15]});
@@ -1273,6 +1336,7 @@ function renderRes(fit,quiet){
     const nm=v.r.stops.map(s=>s.s?esc(s.s.name.length>26?s.s.name.slice(0,25)+'…':s.s.name):'зарядка').join(' → ');
     return '<button class="vc'+(i===M.vi?' on':'')+'" data-act="varSel" data-i="'+i+'"><div class="vh"><b>'+esc(v.label)+'</b><span>'+fmtT(v.m.tot)+'</span></div><div class="vm">'+(v.r.stops.length?wd(v.r.stops.length)+' · '+nf(v.m.cost,0)+' '+D.s.cur+' · финиш с '+nf(v.r.arrive,0)+'%':'без зарядок · финиш с '+nf(v.r.arrive,0)+'%')+'</div>'+(nm?'<div class="vs">'+nm+'</div>':'')+'</button>'}).join('')+'</div>';
   h+='<div class="gcard"><div class="gb">'+nf(r.dist,0)+'<small>км · '+fmtT(m.tot)+' с зарядкой</small></div><div class="gs">'+(r.stops.length?wd(r.stops.length)+' по пути, прибытие с ≈ '+nf(r.arrive,0)+'%':'Доедете без зарядки, прибытие с ≈ '+nf(r.arrive,0)+'%')+'</div><div class="gm"><div><b>'+fmtT(route.dur)+'</b>в пути при '+spd+' км/ч</div><div><b>'+nf(r.energy,0)+' кВт·ч</b>на поездку</div><div><b>'+nf(r.e,1)+'</b>кВт·ч / 100 км</div><div><b>'+(r.stops.length?nf(m.cost,1)+' '+D.s.cur:'0')+'</b>зарядки в пути</div></div></div>';
+  h+='<div class="chips" style="margin:-2px 0 12px"><button class="btn sm" data-act="drive">'+ic('gauge',15)+' Режим в пути</button><button class="btn sm sec" data-act="navi">'+ic('route',15)+' Яндекс Навигатор</button></div>';
   const sm=wxs&&wxs.length?Math.round(Math.min(...wxs.map(c=>c.temp)))+'…'+Math.round(Math.max(...wxs.map(c=>c.temp)))+' °C · '+wxName(wxs[2].code):(isNaN(tmp)?'без прогноза':Math.round(tmp)+' °C');
   h+='<details class="dt"><summary><span>Расход, скорость и погода</span><b>'+spd+' км/ч · '+sm+'</b></summary><div class="dtb">';
   if(wxs&&wxs.length)h+='<div class="wx">'+wxs.map(c=>'<div><b>'+Math.round(c.temp)+' °C</b>'+hm(c.at)+' · '+nf(c.km,0)+' км<br>'+wxName(c.code)+', ветер '+nf(c.wind,0)+' м/с, '+(Math.abs(c.comp)<.45?'боковой':c.comp>0?'встречный':'попутный')+'<br><span class="small">ветер '+(c.wr>=1?'+':'')+nf((c.wr-1)*100,0)+'% к расходу</span></div>').join('')+'</div>';
@@ -1285,7 +1349,7 @@ function renderRes(fit,quiet){
     r.stops.forEach((s,i)=>{
       const p=s.s?[s.s.lat,s.s.lon]:pointAt(route,s.pos);s.lat=p[0];s.lng=p[1];
       const st=s.s,leg=s.pos-prev;prev=s.pos;
-      h+='<div class="tli"'+(st?' data-act="stopOpen" data-id="'+i+'"':'')+'><i style="background:'+(st?st.col:'#f59e0b')+'"></i><div class="tlb"><span class="tlk">через '+nf(leg,0)+' км · '+nf(s.pos,0)+' км от старта</span><b>'+(st?esc(st.name):'Зарядка (станция не найдена)')+'</b><span>'+(st?esc(st.op)+' · '+(s.kw?nf(s.kw,0)+' кВт':'')+(s.off>.3?' · крюк '+nf(s.off*2,1)+' км':''):'проверьте BelCharge рядом')+'</span><span class="tla">приезд с <b>'+nf(s.arrSoc,0)+'%</b> → до <b>'+nf(s.to,0)+'%</b> · '+Math.round(s.min)+' мин · '+nf(s.cost,1)+' '+D.s.cur+' ('+f2(s.price)+'/кВт·ч)</span></div></div>';
+      h+='<div class="tli"'+(st?' data-act="stopOpen" data-id="'+i+'"':'')+'><i style="background:'+(st?st.col:'#f59e0b')+'"></i><div class="tlb"><span class="tlk">через '+nf(leg,0)+' км · '+nf(s.pos,0)+' км от старта</span><b>'+(st?esc(st.name):'Зарядка (станция не найдена)')+'</b><span>'+(st?esc(st.op)+' · '+(s.kw?(st.pwq==='est'?'≈':'')+nf(s.kw,0)+' кВт':'')+(s.off>.3?' · крюк '+nf(s.off*2,1)+' км':''):'проверьте BelCharge рядом')+'</span><span class="tla">приезд с <b>'+nf(s.arrSoc,0)+'%</b> → до <b>'+nf(s.to,0)+'%</b> · '+Math.round(s.min)+' мин · '+nf(s.cost,1)+' '+D.s.cur+' ('+f2(s.price)+'/кВт·ч)</span></div></div>';
     });
     h+='<div class="tli"><i class="end"></i><div class="tlb"><span class="tlk">ещё '+nf(r.dist-prev,0)+' км</span><b>Финиш'+(M.B&&M.B.name?' · '+esc(M.B.name):'')+'</b><span>заряд <b>'+nf(r.arrive,0)+'%</b></span></div></div></div>'
       +'<div class="small" style="margin-top:8px">Станции из OpenStreetMap, до 6 км от трассы. Время учитывает замедление зарядки после 80% и мощность станции, в оплату добавлено 5% потерь. Тарифы сетей на '+TAR_DATE+' (<a data-act="tariffs" style="color:var(--acc);cursor:pointer">таблица</a>). Свободные порты смотрите в BelCharge или приложении оператора.</div></div>';
@@ -1479,10 +1543,10 @@ async function importEvr(text,opt){
     let pos=null,qs=geoQueries(s.city,s.addr);
     for(let k=0;k<qs.length&&!pos;k++){try{pos=await nomi(qs[k]);if(pos)pos.approx=k===2}catch(e){}await new Promise(r=>setTimeout(r,1100))}
     if(pos){const o=OPS.find(x=>x[0]===s.op);D.mySt.push({lat:pos.lat,lon:pos.lon,name:s.name,op:s.op,col:o?o[1]:(s.op==='Zaryadka'?'#f97316':'#64748b'),fast:s.fast,cap:s.cap,oh:'',web:'',ph:'',addr:s.addr+', '+s.city,fee:'',soc:s.soc,pw:s.pw,mine:true,imp:true,approx:!!pos.approx,ikey:s.op+'|'+s.addr+'|'+s.city});ok++;
-      if(ok%8===0){save();setAll((M.all||[]).filter(x=>!x.mine));drawStations()}}
+      if(ok%8===0){save();setAll(M.osm||[]);drawStations()}}
     else fail.push(s.addr);
   }
-  save();setAll((M.all||[]).filter(x=>!x.mine));drawStations();_impRun=false;
+  save();setAll(M.osm||[]);drawStations();_impRun=false;
   D.s.impFail=fail;save();
   stHint('Добавлено станций: '+ok+(fail.length?'. Не удалось найти адрес: '+fail.length+' (список в «Настройках»)':''));
   if(!opt.quiet||ok)toast('Импорт завершён: '+ok+' станций'+(fail.length?', не найдено '+fail.length:''));
@@ -2465,6 +2529,7 @@ function liveHtml(p){
   return head+'<div class="dvrow"><div><span>Пройдено</span><b>'+nf(li0.km,0)+' км'+(li0.off>3?' · вне маршрута':'')+'</b></div><div><span>'+(li0.nx?'Следующая станция':'До финиша')+'</span><b>'+(li0.nx?esc(li0.nx.name)+' · '+nf(li0.nx.pos-li0.km,0)+' км':nf(li0.left,0)+' км')+'</b></div></div><div class="small" style="margin-top:8px">По плану сейчас ≈ '+nf(li0.plan,0)+'% заряда.</div><div class="chips" style="margin-top:8px"><button class="btn sm" data-act="drive">Режим в пути</button><button class="btn sm sec" data-act="planFinish" data-id="'+p.id+'">Завершить поездку</button></div>';
 }
 function liveFill(){const b=$('liveBox'),p=activePlanObj();if(b&&p)b.innerHTML=liveHtml(p)}
+A.driveOrBuild=()=>{if(activePlanObj()||(M.res&&M.ctx&&M.vars)){A.drive();return}toast('Сначала постройте маршрут в «Карте» и нажмите «Режим в пути»');A.go({p:'map'})};
 A.drive=()=>{
   if(M.res&&M.ctx&&M.vars)savePlan();
   const p=activePlanObj();if(!p){toast('Сначала постройте маршрут и нажмите «Поехали»');return}
@@ -2489,10 +2554,88 @@ function updDrive(){
   if(w&&soc!=null){const need=li0.nx?li0.nx.pos-li0.km:li0.left,arr=soc-need/li0.kp;
     w.innerHTML=li0.nx?'До станции приедете с ≈ <b>'+nf(arr,0)+'%</b>'+(arr<6?' <span class="t2">— мало, снизьте скорость</span>':''):'До финиша приедете с ≈ <b>'+nf(arr,0)+'%</b>'+(arr<3?' <span class="t2">— может не хватить, нужна зарядка</span>':'')}
 }
+
+/* ---------- all stations list ---------- */
+const SL={q:'',op:'all',type:'all',src:'all',conn:false,n:80,cur:[]};
+const srcOf=s=>s.imp?'Импорт':s.mine?'Мои':s.src==='ocm'?'OCM':'OSM';
+function stFiltered(){
+  const q=SL.q.toLowerCase().trim();
+  let a=(M.all||[]).filter(s=>{
+    if(SL.op!=='all'&&s.op!==SL.op)return false;
+    if(SL.type==='dc'&&!s.fast)return false;if(SL.type==='ac'&&s.fast)return false;
+    if(SL.src!=='all'&&srcOf(s)!==SL.src)return false;
+    if(SL.conn&&stCompat(s)<0)return false;
+    if(q&&(String(s.name)+' '+String(s.addr||'')+' '+s.op).toLowerCase().indexOf(q)<0)return false;
+    return true});
+  if(GEO.pos){a.forEach(s=>{s._d=hav([GEO.pos.lat,GEO.pos.lng],[s.lat,s.lon])});a.sort((x,y)=>x._d-y._d)}else a.sort((x,y)=>String(x.name).localeCompare(String(y.name),'ru'));
+  return a;
+}
+function stListHtml(){
+  if(!M.all)return empty('Загружаем станции…');
+  const a=stFiltered();SL.cur=a;
+  if(!a.length)return '<div class="card">'+empty('Ничего не найдено. Измените поиск или фильтры.')+'</div>';
+  const rows=a.slice(0,SL.n).map((s,i)=>{const cp=stCompat(s),pk=parseFloat(String(s.pw).replace(',','.'));
+    return '<div class="li" data-act="slOpen" data-i="'+i+'"><div class="stpb">'+stSvg(s,false,!!favFind(s),.7)+'</div><div class="lim"><div class="lt">'+esc(s.name)+'</div><div class="ls">'+esc(s.op)+' · '+(s.fast?'DC':'AC')+(pk?' · '+(s.pwq==='est'?'≈':'')+nf(pk,0)+' кВт':'')+(s.soc?' · '+esc(s.soc):'')+'</div><div class="ls">'+esc(s.addr||'')+(s.addr?' · ':'')+srcOf(s)+(cp<0?' · <span class="t2">не ваш разъём</span>':'')+'</div></div><div class="lr"><div class="lt">'+(s._d!=null?nf(s._d,s._d<10?1:0)+' км':'')+'</div></div></div>'}).join('');
+  return '<div class="card" style="padding:6px 16px">'+rows+'</div>'+(a.length>SL.n?'<button class="btn full sec" data-act="slMore">Показать ещё ('+(a.length-SL.n)+')</button>':'');
+}
+function pAllSt(){
+  if(!M.all)loadStations().then(()=>{if(page==='allst')render()}).catch(()=>{});
+  const all=M.all||[],cnt=k=>all.filter(s=>srcOf(s)===k).length,ops=['all'].concat(OPS.map(o=>o[0]),['Прочие']);
+  const chip=(k,v,l)=>'<button class="chip'+(SL[k]===v?' on':'')+'" data-act="slSet" data-k="'+k+'" data-v="'+v+'">'+l+'</button>';
+  return head('Все станции')
+   +'<div class="stat3"><div><b>'+all.length+'</b><span>всего</span></div><div><b>'+(cnt('OSM')+cnt('OCM'))+'</b><span>из OpenStreetMap и баз</span></div><div><b>'+(cnt('Импорт')+cnt('Мои'))+'</b><span>ваши списки</span></div></div>'
+   +'<div class="fld" style="margin-bottom:10px"><input id="f_stq" placeholder="Поиск по названию, адресу, сети" value="'+esc(SL.q)+'"></div>'
+   +'<div class="mchips">'+ops.map(o=>chip('op',o,o==='all'?'Все сети':o)).join('')+'</div>'
+   +'<div class="mchips">'+chip('type','all','Любые')+chip('type','dc','Быстрые DC')+chip('type','ac','Обычные AC')+chip('src','all','Все источники')+chip('src','OSM','OSM')+chip('src','Импорт','Импорт')+chip('src','Мои','Мои')+'<button class="chip'+(SL.conn?' on':'')+'" data-act="slConn">Мой разъём</button></div>'
+   +'<div class="chips" style="margin:2px 0 10px"><button class="chip" data-act="slCsv">Скачать список (CSV)</button><button class="chip" data-act="slCopy">Скопировать список</button></div>'
+   +'<div id="stList">'+stListHtml()+'</div>';
+}
+function stCsv(a){
+  const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"',rows=[['Название','Сеть','Тип','Мощность, кВт','Мощность: источник','Разъёмы','Мест','Адрес','Широта','Долгота','Источник','Ваш разъём'].map(q).join(',')];
+  a.forEach(s=>rows.push([s.name,s.op,s.fast?'DC':'AC',s.pw,({est:'оценка',osm:'OSM',ocm:'OCM',reg:'реестр',user:'указано вами'})[s.pwq]||'',s.soc,s.cap,s.addr||'',s.lat!=null?(+s.lat).toFixed(6):'',s.lon!=null?(+s.lon).toFixed(6):'',srcOf(s),({1:'да',0:'не указан','-1':'нет'})[stCompat(s)]].map(q).join(',')));
+  return '\ufeff'+rows.join('\r\n');
+}
+async function fileOut(name,text,mime){
+  try{const f=new File([text],name,{type:mime});if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return true}}catch(e){if(e&&e.name==='AbortError')return true}
+  try{const u=URL.createObjectURL(new Blob([text],{type:mime})),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);toast('Файл сохранён: '+name);return true}catch(e){}
+  try{await navigator.clipboard.writeText(text);toast('Файл не создать здесь, список скопирован в буфер');return true}catch(e){}
+  return false;
+}
+A.slSet=d=>{SL[d.k]=d.v;SL.n=80;render()};
+A.slConn=()=>{SL.conn=!SL.conn;SL.n=80;render()};
+A.slMore=()=>{SL.n+=120;const b=$('stList');if(b)b.innerHTML=stListHtml()};
+A.slOpen=d=>{const s=SL.cur[+d.i];if(s)openStation(s)};
+A.slCsv=()=>{const a=stFiltered();fileOut('stations-'+todayS()+'.csv',stCsv(a),'text/csv')};
+A.slCopy=async()=>{const a=stFiltered();try{await navigator.clipboard.writeText(a.map(s=>s.name+' | '+s.op+' | '+(s.fast?'DC':'AC')+' | '+s.pw+' кВт | '+(s.soc||'')+' | '+(s.addr||'')+' | '+(+s.lat).toFixed(5)+','+(+s.lon).toFixed(5)).join('\n'));toast('Скопировано станций: '+a.length)}catch(e){toast('Не удалось скопировать')}};
+
+/* ---------- position fixes ---------- */
+function applyFix(s,lat,lon){
+  if(s.mine){const m=(D.mySt||[]).find(x=>x===s||(x.ikey&&x.ikey===s.ikey)||sid(x)===sid(s));if(m){m.fix=[lat,lon];m.lat=lat;m.lon=lon;m.pos='fix'}}
+  else{D.fixes=D.fixes||{};D.fixes[sid(s)]=[lat,lon];s.lat=lat;s.lon=lon;s.pos='fix'}
+  const k=sid(s);D.stations.forEach(f=>{if(f.sid===k){f.lat=lat;f.lon=lon}});
+  save();setAll(M.osm||[]);drawStations();toast('Положение станции уточнено');
+}
+A.posFix=()=>{
+  const s=window._curSt;if(!s)return;
+  openSheet('Уточнить положение','<div class="small" style="margin-bottom:10px">Станция: <b>'+esc(s.name)+'</b><br>Сейчас положение: '+(posTxt(s)||'—')+'. Если метка стоит внутри магазина или во дворе, поставьте её точно на колонки.</div><div class="chips"><button class="btn sm" data-act="fixGps">Я у станции: взять моё положение</button><button class="btn sm sec" data-act="fixMap">Выбрать на карте</button>'+((s.fix||((D.fixes||{})[sid(s)]))?'<button class="btn sm sec" data-act="fixReset">Сбросить уточнение</button>':'')+'</div><div class="small" style="margin-top:10px">Положение по геолокации точнее всего, если вы стоите у колонок и спутниковый сигнал хороший (точность до 20–30 м).</div>',null);
+};
+A.fixGps=()=>{const s=window._curSt;if(!s)return;const use=p=>{if(!p){alert('Нет доступа к геолокации. Разрешите её или выберите точку на карте.');return}if(p.acc>80){alert('Точность GPS ≈ '+Math.round(p.acc)+' м, это слишком грубо. Выйдите на открытое место и повторите.');return}applyFix(s,p.lat,p.lng);openStation(s)};
+  if(GEO.pos&&Date.now()-GEO.ts<15000){use(GEO.pos);return}toast('Определяем положение…');geoGet(use,true)};
+A.fixMap=()=>{const s=window._curSt;if(!s)return;closeSheet();M.fixAfter=s;if(page!=='map')A.go({p:'map'});else startFix(s)};
+function startFix(s){
+  if(!M.map)return;M.fixS=s;M.map.setView([s.lat,s.lon],18);
+  const w=$('mapWrap');if(!w)return;if(!w.classList.contains('mfs')){w.classList.add('mfs');document.body.classList.add('nosc')}
+  w.insertAdjacentHTML('beforeend','<div class="xhair" id="xh"></div><div class="fixbar" id="fixbar"><div class="small" style="margin-bottom:8px"><b>'+esc(s.name)+'</b><br>Передвиньте карту так, чтобы перекрестие стояло точно на зарядной станции</div><div class="chips"><button class="btn sm" data-act="fixOk">Поставить здесь</button><button class="btn sm sec" data-act="fixCancel">Отмена</button></div></div>');
+  setTimeout(()=>{if(M.map)M.map.invalidateSize()},150);
+}
+function endFix(){const x=$('xh'),f=$('fixbar');if(x)x.remove();if(f)f.remove();const w=$('mapWrap');if(w){w.classList.remove('mfs');document.body.classList.remove('nosc')}M.fixS=null;setTimeout(()=>{if(M.map)M.map.invalidateSize()},150)}
+A.fixOk=()=>{const s=M.fixS;if(!s||!M.map)return;const c=M.map.getCenter();applyFix(s,c.lat,c.lng);endFix();setTimeout(()=>openStation(s),200)};
+A.fixCancel=()=>{const s=M.fixS;endFix();if(s)openStation(s)};
+A.fixReset=()=>{const s=window._curSt;if(!s)return;if(s.mine){const m=(D.mySt||[]).find(x=>x===s||sid(x)===sid(s));if(m)delete m.fix}else if(D.fixes)delete D.fixes[sid(s)];save();setAll(M.osm||[]);drawStations();toast('Уточнение сброшено');openStation(s)};
 const _unused=0;
 
 /* ---------- shell ---------- */
-const VIEWS={home:pHome,charges:pCharges,map:pMap,service:pService,expenses:pExpenses,more:pMore,tires:pTires,trips:pTrips,stations:pStations,calc:pCalc,docs:pDocs,apps:pApps,data:pData};
+const VIEWS={home:pHome,charges:pCharges,map:pMap,service:pService,expenses:pExpenses,more:pMore,tires:pTires,trips:pTrips,stations:pStations,allst:pAllSt,calc:pCalc,docs:pDocs,apps:pApps,data:pData};
 const TABS=[['home','home','Главная'],['charges','bolt','Зарядки'],['map','map','Карта'],['service','wrench','ТО'],['expenses','wallet','Расходы'],['more','grid','Ещё']];
 const FAB={charges:'sheetCharge',expenses:'sheetExp'};
 function animateCounts(){
@@ -2657,9 +2800,9 @@ A.stSave=()=>{
   const nm=g('snm').trim();if(!nm){alert('Введите название');return}
   const op=g('sop'),o=OPS.find(x=>x[0]===op),fast=g('sty').indexOf('DC')===0,kw=g('skw').trim();
   const s={lat:ctx.lat,lon:ctx.lng,name:nm,op,col:o?o[1]:'#64748b',fast,cap:'',oh:'',web:'',ph:'',addr:'',fee:'',soc:fast?'CCS':'Type 2',pw:kw,mine:true};
-  D.mySt.push(s);save();setAll((M.all||[]).filter(x=>!x.mine));drawStations();closeSheet();toast('Станция добавлена');
+  D.mySt.push(s);save();setAll(M.osm||[]);drawStations();closeSheet();toast('Станция добавлена');
 };
-A.stDel=d=>{D.mySt=D.mySt.filter(x=>!(Math.abs(x.lat-+d.lat)<1e-6&&Math.abs(x.lon-+d.lng)<1e-6));save();setAll((M.all||[]).filter(x=>!x.mine));drawStations();closeSheet()};
+A.stDel=d=>{D.mySt=D.mySt.filter(x=>!(Math.abs(x.lat-+d.lat)<1e-6&&Math.abs(x.lon-+d.lng)<1e-6));save();setAll(M.osm||[]);drawStations();closeSheet()};
 A.ptSet=d=>{
   const p={lat:+d.lat,lng:+d.lng,name:'Точка на карте'},txt=(+d.lat).toFixed(4)+', '+(+d.lng).toFixed(4);
   if(d.k==='A'){M.A=p;if($('f_mFrom'))$('f_mFrom').value=txt}else if(d.k==='B'){M.B=p;if($('f_mTo'))$('f_mTo').value=txt}else{M.via=[p];if($('f_mVia'))$('f_mVia').value=txt}
@@ -2667,7 +2810,7 @@ A.ptSet=d=>{
 };
 A.cp=d=>{try{navigator.clipboard.writeText(d.t);toast('Скопировано: '+d.t)}catch(e){prompt('Скопируйте',d.t)}};
 A.stTo=d=>{closeSheet();M.B={lat:+d.lat,lng:+d.lng,name:d.name};if($('f_mTo'))$('f_mTo').value=d.name;if(M.map)M.map.closePopup();A.mtab({v:'route'});if(!M.A){alert('Укажите старт: «Я здесь» или введите «Откуда»');mapDraw(false);return}mapDraw(false);mapRoute()};
-A.stFav=()=>{const s=window._curSt;if(!s)return;if(favFind(s)){toast('Уже в избранном');return}const t=TAR[s.op]||TAR['Прочие'];D.stations.push({id:uid(),name:s.name,kind:s.fast?'DC':'AC',price:s.fast?t.dc:t.ac,note:s.op,lat:s.lat,lon:s.lon,op:s.op,fast:!!s.fast,pw:s.pw||'',addr:s.addr||'',soc:s.soc||'',oh:s.oh||'',web:s.web||'',ph:s.ph||'',fee:s.fee||'',cap:s.cap||''});save();toast('Добавлено в избранное');openStation(s)};
+A.stFav=()=>{const s=window._curSt;if(!s)return;if(favFind(s)){toast('Уже в избранном');return}const t=TAR[s.op]||TAR['Прочие'];D.stations.push({id:uid(),sid:sid(s),name:s.name,kind:s.fast?'DC':'AC',price:s.fast?t.dc:t.ac,note:s.op,lat:s.lat,lon:s.lon,op:s.op,fast:!!s.fast,pw:s.pw||'',addr:s.addr||'',soc:s.soc||'',oh:s.oh||'',web:s.web||'',ph:s.ph||'',fee:s.fee||'',cap:s.cap||''});save();toast('Добавлено в избранное');openStation(s)};
 A.favOpen=d=>{const f=D.stations.find(x=>String(x.id)===String(d.id));if(!f)return;const o=OPS.find(x=>x[0]===f.op);openStation(Object.assign({col:o?o[1]:'#64748b',op:f.op||'Прочие',fast:f.kind==='DC',cap:'',oh:'',web:'',ph:'',addr:'',fee:'',soc:'',pw:''},f))};
 A.favDel=d=>{D.stations=D.stations.filter(x=>String(x.id)!==String(d.id));save();closeSheet();render()};
 A.markOpen=d=>{ctx={mkOk:d.ok==='1'};openSheet(d.ok==='1'?'Станция работала':'Станция не работала','<div class="fld"><label>Комментарий (необязательно)</label><input id="f_mkn" placeholder="например: занято в выходные, держит только 50 кВт"></div>','markSave')};
@@ -2688,6 +2831,15 @@ A.naviCopy=()=>{try{navigator.clipboard.writeText(naviUrl());toast('Ссылка
 A.opApp=d=>{try{navigator.clipboard.writeText(d.t)}catch(e){}toast('Название станции скопировано: вставьте его в поиск приложения');const u=String(d.u);if(u.indexOf('intent:')===0){if(inTG()){const m=decodeURIComponent((u.match(/S\.browser_fallback_url=([^;]+)/)||[])[1]||'');if(m)openExt(m)}else location.href=u}else openExt(u)};
 A.ownCons=()=>{const v=prompt('Свой расход, кВт·ч/100 км (пусто — вернуть авто)',M.res?nf(M.res.e,1):'');if(v===null)return;if($('f_mOwn'))$('f_mOwn').value=v.replace(',','.');mapCalc(false,true)};
 A.autoCons=()=>{if($('f_mOwn'))$('f_mOwn').value='';mapCalc(false,true)};
+A.parSave=(d,el)=>{
+  const top=num('mTop'),res=num('mRes'),pw=num('mPow'),cn=num('mCons');
+  if(bad(top,res,pw,cn)){alert('Проверьте поля: заряд, запас, мощность и расход должны быть числами');return}
+  if(top<=res+5){alert('«Заряжать до» должно быть заметно больше запаса');return}
+  const n=planNums();D.s.plan=Object.assign(D.s.plan||{},{top,res,pow:pw,cons:g('mCons'),own:g('mOwn'),temp:g('mTemp'),dep:g('mDep'),soc:n.soc,spd:n.spd});save();
+  const b=$('parSaveBtn');if(b){b.textContent='Сохранено ✓';setTimeout(()=>{const c=$('parSaveBtn');if(c)c.textContent='Сохранить условия'},1800)}
+  toast('Условия сохранены');
+  if(d&&d.re==='1'&&M.base)mapCalc(false,false);
+};
 A.calib=()=>{const c=calibBase();if(!c){alert('Нужно минимум 2 зарядки с температурой и пробегом между ними (от 30 км).');return}if($('f_mCons'))$('f_mCons').value=nf(c.v,1).replace(',','.');updRange(true);toast('Базовый расход по вашим зарядкам: '+nf(c.v,1)+' кВт·ч/100 км')};
 A.spdSet=d=>{const e=$('f_mSpd');if(e){e.value=d.v;updRange(true)}};
 A.socSet=d=>{const e=$('f_mSoc');if(e){e.value=d.v;updRange(true)}};
@@ -2724,7 +2876,7 @@ const inTG=()=>!!(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.platform&&Te
 function openExt(u){if(inTG()&&/^https?:/.test(u)){try{Telegram.WebApp.openLink(u);return}catch(e){}}window.open(u,'_blank')}
 try{if(inTG()){Telegram.WebApp.ready();Telegram.WebApp.expand()}}catch(e){}
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href^="http"]');if(a&&inTG()){e.preventDefault();openExt(a.href);return}const el=e.target.closest('[data-act]');if(el&&A[el.dataset.act])A[el.dataset.act](el.dataset,el)},true);
-document.addEventListener('input',e=>{if(e.target&&e.target.id==='f_mTop'&&$('topV'))$('topV').textContent=e.target.value+'%';if(e.target&&e.target.id==='f_mRes'&&$('resV'))$('resV').textContent=e.target.value+'%';if(e.target&&e.target.id==='f_dvSoc'){_dvTouched=true;updDrive()}updPrev();if(e.target&&/^f_m(Soc|Spd|Cons|Res|Own)$/.test(e.target.id||''))updRange(e.target.id==='f_mSoc'||e.target.id==='f_mSpd')});
+document.addEventListener('input',e=>{if(e.target&&e.target.id==='f_stq'){SL.q=e.target.value;SL.n=80;const b=$('stList');if(b)b.innerHTML=stListHtml()}if(e.target&&e.target.id==='f_mTop'&&$('topV'))$('topV').textContent=e.target.value+'%';if(e.target&&e.target.id==='f_mRes'&&$('resV'))$('resV').textContent=e.target.value+'%';if(e.target&&e.target.id==='f_dvSoc'){_dvTouched=true;updDrive()}updPrev();if(e.target&&/^f_m(Soc|Spd|Cons|Res|Own)$/.test(e.target.id||''))updRange(e.target.id==='f_mSoc'||e.target.id==='f_mSpd')});
 document.addEventListener('change',e=>{
   const f=e.target.files&&e.target.files[0];if(!f)return;
   if(e.target.id==='photoFile'){
