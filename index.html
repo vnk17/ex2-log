@@ -358,7 +358,7 @@ body.nosc{overflow:hidden}
 .tipl{font-size:13.5px;line-height:1.45;padding:3px 0 3px 14px;position:relative}
 .tipl:before{content:"";position:absolute;left:2px;top:.72em;width:6px;height:6px;border-radius:50%;background:linear-gradient(135deg,var(--acc),var(--acc2))}
 .card.tip{background:linear-gradient(135deg,color-mix(in srgb,var(--acc) 10%,var(--card)),var(--card))}
-.tmap{height:240px;border-radius:18px;overflow:hidden;margin-bottom:10px;background:var(--soft);position:relative}.tmap svg{display:block;height:100%}.tmap .leaflet-container{background:var(--soft)}
+.tmap{height:240px;border-radius:18px;overflow:hidden;margin-bottom:10px;background:var(--soft);position:relative}.tmap>svg{display:block;height:100%}.tmap .leaflet-container{background:var(--soft)}
 #nav button{position:relative}.nb{position:absolute;top:6px;right:calc(50% - 20px);width:9px;height:9px;border-radius:50%;background:#ef4444;border:2px solid var(--card,#fff);animation:pulse 1.8s infinite}
 </style></head><body>
 <div id="app"></div>
@@ -752,7 +752,7 @@ function donutLeg(items,total){
 }
 function sheetExp(){openSheet('Новый расход','<div class="grid">'+sel('ecat','Категория',CATS,'Прочее')+fld('eamt','Сумма, '+D.s.cur,{mode:'decimal'})+fld('edate','Дата',{type:'date',v:todayS()})+fld('eodo','Пробег (необяз.)',{mode:'numeric'})+'</div><div style="margin-top:12px">'+fld('enote','Заметка')+'</div>','addExp')}
 
-const APP_VER='3.10 · 18.12.2026';
+const APP_VER='3.11 · 19.12.2026';
 const APP_NUM=APP_VER.split(' ')[0];;
 function pMore(){
   const s=D.s,groups=[
@@ -3160,14 +3160,22 @@ async function tripMapInit(t){
     if(pts.length>700){const k=(pts.length-1)/699,o=[];for(let i=0;i<700;i++)o.push(pts[Math.round(i*k)]);pts=o}
     if(window._tm){try{window._tm.remove()}catch(e){}window._tm=null}
     el.innerHTML='';
-    const m=L.map(el,{zoomControl:false,attributionControl:false,tap:false});window._tm=m;
+    const rend=L.canvas({padding:.5});
+    const m=L.map(el,{zoomControl:false,attributionControl:false,tap:false,renderer:rend});window._tm=m;
     const base=tileLayer();base.addTo(m);
     if(base._ya){let n=0;base.on('tileerror',()=>{if(++n===4&&window._tm===m){m.removeLayer(base);osmLayer().addTo(m)}})}
     const col=v=>v==null?'#2f6fed':v<50?'#10b981':v<90?'#f59e0b':'#ef4444';
+    const raw=pts.map((p,i)=>{if(!i)return null;const a=pts[i-1],dt=(p[2]-a[2])/1000;return dt>0?hav([a[0],a[1]],[p[0],p[1]])*3600/dt:null});
+    const sm=raw.map((v,i)=>{let s=0,n=0;for(let k=Math.max(1,i-3);k<=Math.min(raw.length-1,i+3);k++){if(raw[k]!=null&&raw[k]<250){s+=raw[k];n++}}return n?s/n:null});
+    const all=pts.map(p=>[p[0],p[1]]);
+    L.polyline(all,{color:'#ffffff',weight:9,opacity:.9,lineCap:'round',lineJoin:'round',renderer:rend,interactive:false}).addTo(m);
+    let run=[all[0]],rc=col(sm[1]);
     for(let i=1;i<pts.length;i++){
-      const a=pts[i-1],b=pts[i],dt=(b[2]-a[2])/1000,v=dt>0?hav([a[0],a[1]],[b[0],b[1]])*3600/dt:null;
-      L.polyline([[a[0],a[1]],[b[0],b[1]]],{color:col(v!=null&&v<250?v:null),weight:5,opacity:.95,lineCap:'round'}).addTo(m);
+      const c=col(sm[i]);
+      if(c!==rc){L.polyline(run,{color:rc,weight:5,opacity:1,lineCap:'round',lineJoin:'round',renderer:rend,interactive:false}).addTo(m);run=[all[i-1]];rc=c}
+      run.push(all[i]);
     }
+    if(run.length>1)L.polyline(run,{color:rc,weight:5,opacity:1,lineCap:'round',lineJoin:'round',renderer:rend,interactive:false}).addTo(m);
     const s=pts[0],e=pts[pts.length-1];
     L.circleMarker([s[0],s[1]],{radius:8,color:'#fff',weight:3,fillColor:'#10b981',fillOpacity:1}).addTo(m);
     L.circleMarker([e[0],e[1]],{radius:8,color:'#fff',weight:3,fillColor:'#ef4444',fillOpacity:1}).addTo(m);
