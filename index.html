@@ -360,7 +360,7 @@ body.nosc{overflow:hidden}
 .card.tip{background:linear-gradient(135deg,color-mix(in srgb,var(--acc) 10%,var(--card)),var(--card))}
 .tmap{height:240px;border-radius:18px;overflow:hidden;margin-bottom:10px;background:var(--soft);position:relative}.tmap>svg{display:block;height:100%}.tmap .leaflet-container{background:var(--soft)}
 #nav button{position:relative}.nb{position:absolute;top:6px;right:calc(50% - 20px);width:9px;height:9px;border-radius:50%;background:#ef4444;border:2px solid var(--card,#fff);animation:pulse 1.8s infinite}
-.smh{display:flex;gap:14px;align-items:center;margin-bottom:10px}.smn{font-size:34px;font-weight:800;letter-spacing:-.03em;line-height:1}.smn small{font-size:14px;font-weight:600;color:var(--hint)}.smbar{height:8px;border-radius:6px;background:var(--soft);overflow:hidden}.smbar i{display:block;height:100%;border-radius:6px}.gst.wide{grid-column:1/-1}
+.smh{display:flex;gap:14px;align-items:center;margin-bottom:10px}.smn{font-size:34px;font-weight:800;letter-spacing:-.03em;line-height:1}.smn small{font-size:14px;font-weight:600;color:var(--hint)}.smbar{height:8px;border-radius:6px;background:var(--soft);overflow:hidden}.smbar i{display:block;height:100%;border-radius:6px}.gstat.min{grid-template-columns:repeat(3,1fr);gap:6px}.gstat.min .gst{padding:7px 10px;border-radius:14px;text-align:center}.gstat.min .gst span{font-size:10px;letter-spacing:.03em}.gstat.min .gst b{font-size:17px;margin-top:1px;white-space:nowrap}.gstat.min .gst b small{font-size:10.5px}
 </style></head><body>
 <div id="app"></div>
 <nav id="nav"></nav>
@@ -753,7 +753,7 @@ function donutLeg(items,total){
 }
 function sheetExp(){openSheet('Новый расход','<div class="grid">'+sel('ecat','Категория',CATS,'Прочее')+fld('eamt','Сумма, '+D.s.cur,{mode:'decimal'})+fld('edate','Дата',{type:'date',v:todayS()})+fld('eodo','Пробег (необяз.)',{mode:'numeric'})+'</div><div style="margin-top:12px">'+fld('enote','Заметка')+'</div>','addExp')}
 
-const APP_VER='3.12 · 19.12.2026';
+const APP_VER='3.13 · 19.12.2026';
 const APP_NUM=APP_VER.split(' ')[0];;
 function pMore(){
   const s=D.s,groups=[
@@ -2932,9 +2932,9 @@ function homeStats(){
 }
 function homeStatHtml(){
   const s=homeStats();
-  return '<div class="gstat"><div class="gst" data-act="go" data-p="trips"><span>Расход по поездкам</span>'+(s.e!=null?'<b>≈ '+nf(s.e,1)+'<small> кВт·ч/100 км</small></b><em>'+s.n+' '+(s.n%10===1&&s.n%100!==11?'поездка':(s.n%10>=2&&s.n%10<=4&&(s.n%100<10||s.n%100>=20)?'поездки':'поездок'))+' · '+nf(s.km,0)+' км</em>':'<b>—</b><em>запишите поездку с зарядом</em>')+'</div>'
-   +'<div class="gst" data-act="go" data-p="trips"><span>Заряд на конец поездки</span>'+(s.soc!=null?'<b>'+nf(s.soc,0)+'<small>%</small></b><em>'+(s.ts?rel(s.ts):'по последней поездке')+'</em>':'<b>—</b><em>введите при остановке записи</em>')+'</div>'
-   +'<div class="gst wide" id="cityBox" data-act="citySoc">'+cityHtml()+'</div></div>';
+  return '<div class="gstat min"><div class="gst" data-act="go" data-p="trips"><span>Расход</span>'+(s.e!=null?'<b>'+nf(s.e,1)+'<small>/100</small></b>':'<b>—</b>')+'</div>'
+   +'<div class="gst" data-act="citySoc"><span>Заряд</span>'+(s.soc!=null?'<b>'+nf(s.soc,0)+'<small>%</small></b>':'<b>—</b>')+'</div>'
+   +'<div class="gst" id="cityBox" data-act="citySoc">'+cityHtml()+'</div></div>';
 }
 
 /* ---------- update checker ---------- */
@@ -3283,14 +3283,12 @@ function cityCalc(){
 }
 function cityHtml(){
   const c=cityCalc();
-  if(!c)return '<span>По городу на остатке заряда</span><b>—</b><em>нажмите и введите заряд сейчас</em>';
-  const tr=c.nt?(c.mode==='own'?' · учтено городских поездок: '+c.nt:''):'';
-  return '<span>По городу на остатке заряда</span><b>≈ '+nf(c.km,0)+'<small> км</small></b><em>заряд '+nf(c.soc,0)+'% · ≈ '+nf(c.e,1)+' кВт·ч/100 км'+(c.known?' при '+Math.round(c.Tm)+' °C':'')+tr+(c.mode==='learn'?' · обучено':'')+'</em>';
+  return '<span>По городу</span>'+(c?'<b>≈ '+nf(c.km,0)+'<small> км</small></b>':'<b>—</b>');
 }
 function cityRefresh(){const b=$('cityBox');if(b)b.innerHTML=cityHtml()}
 A.citySoc=()=>{
   const c=cityCalc(),cur=c?Math.round(c.soc):'';
-  openSheet('Запас хода по городу','<div class="small" style="margin-bottom:10px">Считается для езды около 45 км/ч с учётом температуры у машины, вашего базового расхода и резерва '+(c?c.res:10)+'%. Заряд берётся из последней записанной поездки, поэтому после зарядки обновите его здесь.</div>'+fld('csoc','Заряд сейчас, %',{mode:'numeric',v:cur})+(c?'<div class="card" style="margin-top:12px;padding:4px 16px">'+li('route','#06b6d4','До резерва','','≈ '+nf(c.km,0),'км')+li('bolt','#0ea58f','Полная батарея','','≈ '+nf(c.full,0),'км')+li('gauge','#f59e0b','Расход по городу','при '+Math.round(c.Tm)+' °C',nf(c.e,1),'кВт·ч/100')+'</div><div class="small" style="margin-top:10px">Обучение: '+(c.mode==='own'?'расход подстроен под ваши городские поездки ('+c.nt+' шт., '+nf(c.sk,0)+' км).':c.mode==='learn'?'применена поправка ×'+nf(c.lk,2)+' из обучения по поездкам с зарядом.':'пока работает базовая модель. Записывайте поездки с зарядом при остановке, и расчёт станет точнее сам.')+'</div>':''),'citySocSave','Сохранить заряд');
+  openSheet('Запас хода по городу','<div class="small" style="margin-bottom:10px">Считается для езды около 45 км/ч с учётом температуры у машины, вашего базового расхода и резерва '+(c?c.res:10)+'%. Заряд берётся из последней записанной поездки'+(c&&c.ts?' ('+rel(c.ts)+')':'')+', поэтому после зарядки обновите его здесь.</div>'+fld('csoc','Заряд сейчас, %',{mode:'numeric',v:cur})+(c?'<div class="card" style="margin-top:12px;padding:4px 16px">'+li('route','#06b6d4','До резерва','','≈ '+nf(c.km,0),'км')+li('bolt','#0ea58f','Полная батарея','','≈ '+nf(c.full,0),'км')+li('gauge','#f59e0b','Расход по городу','при '+Math.round(c.Tm)+' °C',nf(c.e,1),'кВт·ч/100')+'</div><div class="small" style="margin-top:10px">Обучение: '+(c.mode==='own'?'расход подстроен под ваши городские поездки ('+c.nt+' шт., '+nf(c.sk,0)+' км).':c.mode==='learn'?'применена поправка ×'+nf(c.lk,2)+' из обучения по поездкам с зарядом.':'пока работает базовая модель. Записывайте поездки с зарядом при остановке, и расчёт станет точнее сам.')+'</div>':''),'citySocSave','Сохранить заряд');
 };
 A.citySocSave=()=>{const v=num('csoc');if(isNaN(v)||v<0||v>100){alert('Заряд должен быть от 0 до 100%');return}D.s.lastSoc={v:v,ts:Date.now()};save();closeSheet();render();toast('Заряд обновлён')};
 
